@@ -19,6 +19,12 @@ public class PlayerProfileData
     public List<string> ownedSkins = new List<string>();
     public string equippedSkin = "";
 
+    // Tuk-tuk music is queued in purchase order. The selected song and mute
+    // choice follow the player between the Main Menu and the city.
+    public List<string> ownedTukTukMusic = new List<string>();
+    public string selectedTukTukMusic = "";
+    public bool tukTukMusicMuted;
+
     // Player progress.
     public string currentProfession;
     public int levelsCompleted;          // Driver rank (tuk-tuk contracts completed)

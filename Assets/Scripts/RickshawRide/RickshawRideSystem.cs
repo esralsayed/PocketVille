@@ -56,6 +56,7 @@ public partial class RickshawRideSystem : MonoBehaviour
 
         [System.NonSerialized] public Vector3 driverSeatLocal;
         [System.NonSerialized] public Vector3 passengerSeatLocal;
+        [System.NonSerialized] public TukTukMusicPlayer musicPlayer;
 
         public Transform Transform { get { return driveController != null ? driveController.transform : null; } }
     }
@@ -258,6 +259,14 @@ public partial class RickshawRideSystem : MonoBehaviour
         {
             enabled = false;
             return;
+        }
+
+        foreach (RideVehicle vehicle in vehicles)
+        {
+            vehicle.musicPlayer = vehicle.Transform.GetComponent<TukTukMusicPlayer>();
+            if (vehicle.musicPlayer == null)
+                vehicle.musicPlayer = vehicle.Transform.gameObject.AddComponent<TukTukMusicPlayer>();
+            vehicle.musicPlayer.SetRiding(false);
         }
 
         if (vehicles.Count == 0 || driverPrefab == null || customerPrefab == null)
@@ -485,8 +494,9 @@ public partial class RickshawRideSystem : MonoBehaviour
             current = v;
             driverController.enabled = false;
             v.driveController.enabled = true;
+            if (v.musicPlayer != null) v.musicPlayer.SetRiding(true);
             cameraSnapped = false;
-            Toast("Riding the " + v.displayName.ToLower() + ". Drive with WASD / arrows.");
+            Toast("Riding the " + v.displayName.ToLower() + ". Drive with WASD / arrows. Music: J / K / L.");
         }
         else
         {
@@ -501,6 +511,7 @@ public partial class RickshawRideSystem : MonoBehaviour
                 return;
             }
             Transform vt = current.Transform;
+            if (current.musicPlayer != null) current.musicPlayer.SetRiding(false);
             current.driveController.enabled = false;
             Vector3 right = Vector3.Cross(Vector3.up, FlatForward(vt));
             driver.transform.position = GroundPoint(vt.position + right * 2.5f);

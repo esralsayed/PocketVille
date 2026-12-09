@@ -457,6 +457,11 @@ public class RickshawSkinShop : MonoBehaviour
     {
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
+        // The music store shares the same Main Menu host, but owns its own UI
+        // so skin-shop scene references and artwork stay untouched.
+        if (GetComponent<TukTukMusicShop>() == null)
+            gameObject.AddComponent<TukTukMusicShop>();
+
         // If the shop was baked into the scene it already exists as real objects; otherwise build it now.
         usingBaked = IsBaked();
         if (usingBaked)
