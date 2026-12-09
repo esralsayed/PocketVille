@@ -21,7 +21,9 @@ public class PlayerProfileData
 
     // Player progress.
     public string currentProfession;
-    public int levelsCompleted;
+    public int levelsCompleted;          // Driver rank (tuk-tuk contracts completed)
+    public int kosharyLevelsCompleted;   // Koshary Chef rank (shifts completed)
+    public bool kosharyTutorialDone;    // Koshary Chef tutorial finished or skipped (old saves load as false)
 
     // Player position.
     public Vector3 playerPosition;

@@ -251,6 +251,15 @@ public partial class RickshawRideSystem : MonoBehaviour
             ApplyEquippedSkin(vehicles[i]);
         }
 
+        // Another role (e.g. Koshary Chef) is being played: the vehicles stay parked as scenery and the
+        // driver, customers, camera and contract UI are not created. Only this component switches off;
+        // the shared world systems on the same object (traffic, crowd, lights, day/night) keep running.
+        if (!Roles.IsActive(Roles.Driver))
+        {
+            enabled = false;
+            return;
+        }
+
         if (vehicles.Count == 0 || driverPrefab == null || customerPrefab == null)
         {
             Debug.LogError("RickshawRideSystem: no rideable vehicle or missing prefab references. Disabling.");

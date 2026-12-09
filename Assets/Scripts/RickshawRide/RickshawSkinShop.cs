@@ -443,7 +443,8 @@ public class RickshawSkinShop : MonoBehaviour
             ProfileMessage("Select or create a profile first.");
             return;
         }
-        SceneManager.LoadScene(gameplaySceneName);
+        // Ask which role to play first; the role picker saves the choice and loads the city.
+        RoleSelectMenu.Open(gameplaySceneName);
     }
 
 
