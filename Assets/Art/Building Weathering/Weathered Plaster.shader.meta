@@ -1,0 +1,6 @@
+fileFormatVersion: 2
+guid: 78339eba0aa544d19446a6abb1fd4699
+ShaderImporter:
+  externalObjects: {}
+  defaultTextures:
+  - _DetailAlbedoMap: {fileID: 2800000, guid: 108f658a080146d4a02b97e59177a400, type: 3}
