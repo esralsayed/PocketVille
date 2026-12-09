@@ -327243,15 +327243,34 @@ PrefabInstance:
     - target: {fileID: 23524285103523870, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value:
-      objectReference: {fileID: 2100000, guid: 025d3cad02c14ea580c507f00681a483, type: 2}
+      objectReference: {fileID: 2100000, guid: 0e7f991d89df4d4487b19a65c42d47db, type: 2}
     - target: {fileID: 23524285103523870, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
       propertyPath: 'm_Materials.Array.data[4]'
       value:
-      objectReference: {fileID: 2100000, guid: cdbedfce7f264844a801e5a330e580b6, type: 2}
+      objectReference: {fileID: 2100000, guid: 7ebd87bd826f459aadea5e6d572f9c95, type: 2}
+    - target: {fileID: 23524285103523870, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
+      propertyPath: 'm_Materials.Array.data[12]'
+      value:
+      objectReference: {fileID: 2100000, guid: 223072043d774739955ed2df585ae74a, type: 2}
+    - target: {fileID: 23524285103523870, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
+      propertyPath: 'm_Materials.Array.data[13]'
+      value:
+      objectReference: {fileID: 2100000, guid: 1b9b3291d7e645069b8c15548532218a, type: 2}
+    - target: {fileID: 23524285103523870, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
+      propertyPath: 'm_Materials.Array.data[14]'
+      value:
+      objectReference: {fileID: 2100000, guid: 8877a11fd350445280fe051a3b36cc16, type: 2}
+    - target: {fileID: 23524285103523870, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
+      propertyPath: 'm_Materials.Array.data[15]'
+      value:
+      objectReference: {fileID: 2100000, guid: 7ebd87bd826f459aadea5e6d572f9c95, type: 2}
     m_RemovedComponents: []
     m_RemovedGameObjects:
     - {fileID: -2805642908508582324, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
-    m_AddedGameObjects: []
+    m_AddedGameObjects:
+    - targetCorrespondingSourceObject: {fileID: 4888449184639514, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6752010001}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 01bbe20c855564648b02e0092e511cac, type: 3}
 --- !u!4 &1680677268 stripped
@@ -425751,6 +425770,24 @@ MeshRenderer:
   m_StaticBatchRoot: {fileID: 0}
   m_SortingLayerID: 0
   m_SortingOrder: 0
+--- !u!1001 &6752010000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1680677268}
+    m_Modifications: []
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 0b649a81963e4aa1921c68259df21045, type: 3}
+--- !u!4 &6752010001 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 4101, guid: 0b649a81963e4aa1921c68259df21045, type: 3}
+  m_PrefabInstance: {fileID: 6752010000}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
