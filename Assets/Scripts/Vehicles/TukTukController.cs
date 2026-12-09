@@ -63,6 +63,10 @@ public class TukTukController : MonoBehaviour
     [SerializeField] float curbLiftSpeed = 1.8f;
     [SerializeField] float curbPushAcceleration = 8f;
 
+    [Header("Collision")]
+    [Tooltip("Small contact distance prevents adjacent road tiles from behaving like invisible steps.")]
+    [SerializeField, Min(0.001f)] float hullContactOffset = 0.005f;
+
     Rigidbody body;
     TukTukFuelSystem fuel;
     InputActionMap actions;
@@ -91,6 +95,7 @@ public class TukTukController : MonoBehaviour
         body = GetComponent<Rigidbody>();
         body.centerOfMass = centerOfMass;
         fuel = GetComponent<TukTukFuelSystem>();
+        ConfigureRoundedHull();
         // Ground friction was cancelling the small speed added each physics
         // step, so the tuk-tuk never left its spot. Grip is applied below.
         ApplyDriveSurface();
@@ -113,8 +118,8 @@ public class TukTukController : MonoBehaviour
 
     void ApplyDriveSurface()
     {
-        Collider hull = GetComponent<BoxCollider>();
-        if (hull == null)
+        Collider[] hulls = GetComponents<Collider>();
+        if (hulls.Length == 0)
             return;
 
         driveSurface = new PhysicsMaterial("TukTukDrive");
@@ -123,7 +128,43 @@ public class TukTukController : MonoBehaviour
         driveSurface.bounciness = 0f;
         driveSurface.frictionCombine = PhysicsMaterialCombine.Multiply;
         driveSurface.bounceCombine = PhysicsMaterialCombine.Minimum;
-        hull.sharedMaterial = driveSurface;
+        for (int i = 0; i < hulls.Length; i++)
+        {
+            if (hulls[i].enabled && !hulls[i].isTrigger)
+                hulls[i].sharedMaterial = driveSurface;
+        }
+    }
+
+    /// <summary>
+    /// Replaces the flat-bottomed authoring box with two overlapping vertical
+    /// capsules. The city road is assembled from many coplanar MeshColliders;
+    /// a box catches their internal triangle/tile edges as if they were small
+    /// invisible walls. Rounded contact patches cross those seams cleanly.
+    /// </summary>
+    void ConfigureRoundedHull()
+    {
+        BoxCollider authoringBox = GetComponent<BoxCollider>();
+        if (authoringBox == null)
+            return;
+
+        Vector3 boxSize = authoringBox.size;
+        Vector3 boxCenter = authoringBox.center;
+        float radius = Mathf.Min(boxSize.x * 0.425f, boxSize.y * 0.5f);
+        float centerSpacing = Mathf.Max(0f, boxSize.z * 0.5f - radius);
+
+        authoringBox.enabled = false;
+        CreateHullCapsule(boxCenter + Vector3.forward * centerSpacing, boxSize.y, radius);
+        CreateHullCapsule(boxCenter - Vector3.forward * centerSpacing, boxSize.y, radius);
+    }
+
+    void CreateHullCapsule(Vector3 center, float height, float radius)
+    {
+        CapsuleCollider capsule = gameObject.AddComponent<CapsuleCollider>();
+        capsule.direction = 1;
+        capsule.center = center;
+        capsule.radius = radius;
+        capsule.height = Mathf.Max(height, radius * 2f);
+        capsule.contactOffset = hullContactOffset;
     }
 
     void OnEnable()
@@ -191,9 +232,12 @@ public class TukTukController : MonoBehaviour
 
         if (driveSurface != null)
         {
-            Collider hull = GetComponent<BoxCollider>();
-            if (hull != null && hull.sharedMaterial == driveSurface)
-                hull.sharedMaterial = null;
+            Collider[] hulls = GetComponents<Collider>();
+            for (int i = 0; i < hulls.Length; i++)
+            {
+                if (hulls[i] != null && hulls[i].sharedMaterial == driveSurface)
+                    hulls[i].sharedMaterial = null;
+            }
             Destroy(driveSurface);
             driveSurface = null;
         }
