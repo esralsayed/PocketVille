@@ -8,8 +8,11 @@ using UnityEngine;
 /// </summary>
 public class CityTraffic : MonoBehaviour
 {
+    const float PlayerSpawnClearance = 10f;
+    const float CarSideClearance = 0.2f;
+
     [SerializeField] GameObject vehiclePrefab;
-    [SerializeField, Range(1, 12)] int vehicleCount = 6;
+    [SerializeField, Range(1, 24)] int vehicleCount = 6;
     [SerializeField] float drivingSpeed = 5f;
     [SerializeField] float turnSpeed = 5f;
     [SerializeField] float obstacleDistance = 7f;
@@ -17,11 +20,14 @@ public class CityTraffic : MonoBehaviour
     [Tooltip("Rotation needed to make the imported GLB stand upright inside its physics wrapper.")]
     [SerializeField] Vector3 modelRotationCorrection = new Vector3(-90f, 0f, -90f);
 
-    [Header("City cars (Kenney Car Kit, loaded from a Resources folder)")]
+    [Header("City cars")]
     [Tooltip("Resources folder with the car models. Leave empty for tuk-tuks only.")]
     [SerializeField] string carModelsResourcesPath = "KenneyVehicles";
     [Tooltip("Share of the NPC vehicles that are cars instead of tuk-tuks.")]
     [SerializeField, Range(0f, 1f)] float carShare = 0.5f;
+    [SerializeField] GameObject taxiPrefab;
+    [Tooltip("Number of car slots to fill with taxis.")]
+    [SerializeField, Min(0)] int taxiCount;
     [Tooltip("Length of the sedan in meters. All car models share one scale, so trucks stay bigger than cars.")]
     [SerializeField] float sedanLength = 4.2f;
     [Tooltip("Extra turn (degrees) for the car models. Set 180 if the cars drive backwards.")]
@@ -29,7 +35,6 @@ public class CityTraffic : MonoBehaviour
 
     GameObject[] carModels = new GameObject[0];
     float carScale = 1f;
-    int nextCarModel;
 
     class Lane
     {
@@ -42,6 +47,7 @@ public class CityTraffic : MonoBehaviour
     {
         public Transform transform;
         public Rigidbody body;
+        public BoxCollider hull;
         public Lane lane;
         public bool towardB;
         public int laneIndex;
@@ -52,6 +58,8 @@ public class CityTraffic : MonoBehaviour
     readonly List<Car> cars = new List<Car>();
     Transform trafficRoot;
     Transform playerVehicle;
+    Collider[] playerHulls = new Collider[0];
+    readonly Collider[] occupancyHits = new Collider[32];
     Camera viewCamera;
     TrafficLightSystem trafficLights;
     float baseDrivingSpeed;
@@ -162,6 +170,8 @@ public class CityTraffic : MonoBehaviour
         TukTukController controller = FindAnyObjectByType<TukTukController>();
         if (controller != null) player = controller.transform;
         playerVehicle = player;
+        if (playerVehicle != null)
+            playerHulls = playerVehicle.GetComponentsInChildren<Collider>();
         Vector3 reference = player != null ? player.position : transform.position;
         lanes.Sort((x, y) =>
             DistanceToLane(reference, x).CompareTo(DistanceToLane(reference, y)));
@@ -282,11 +292,18 @@ public class CityTraffic : MonoBehaviour
     void SpawnCars()
     {
         int wanted = Mathf.Min(vehicleCount, lanes.Count);
+        int carCount = Mathf.FloorToInt(wanted * carShare);
+        int taxis = taxiPrefab != null ? Mathf.Clamp(taxiCount, 0, carCount) : 0;
+        int carSlot = 0;
+        int nextCarModel = 0;
+        Physics.SyncTransforms();
+
         for (int i = 0; i < wanted; i++)
         {
             int laneIndex = InitialLaneIndex(i, wanted);
             bool isCar = UsesCarModel(i);
-            string label = (isCar ? "NPC Car " : "NPC TukTuk ") + (i + 1);
+            bool isTaxi = isCar && (carSlot + 1) * taxis / carCount > carSlot * taxis / carCount;
+            string label = (isTaxi ? "NPC Taxi " : isCar ? "NPC Car " : "NPC TukTuk ") + (i + 1);
             GameObject go = new GameObject(label);
             go.transform.SetParent(trafficRoot, false);
             go.name = label;
@@ -294,8 +311,8 @@ public class CityTraffic : MonoBehaviour
             GameObject source = vehiclePrefab;
             if (isCar)
             {
-                source = carModels[nextCarModel % carModels.Length];
-                nextCarModel++;
+                source = isTaxi ? taxiPrefab : carModels[nextCarModel++ % carModels.Length];
+                carSlot++;
             }
             GameObject visual = Instantiate(source, go.transform);
             visual.name = "Visual";
@@ -340,6 +357,12 @@ public class CityTraffic : MonoBehaviour
             body.interpolation = RigidbodyInterpolation.Interpolate;
             body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
 
+            // The moving kinematic body can otherwise shove the tuk-tuk even
+            // when an obstacle appears too close for the look-ahead to stop it.
+            foreach (Collider hull in playerHulls)
+                if (hull.enabled && !hull.isTrigger)
+                    Physics.IgnoreCollision(box, hull);
+
             // every skin except the player's classic yellow, so the busier traffic looks varied
             if (!isCar)
             {
@@ -350,8 +373,15 @@ public class CityTraffic : MonoBehaviour
             Car car = new Car();
             car.transform = go.transform;
             car.body = body;
-            cars.Add(car);
-            PlaceCar(car, laneIndex, i < 2, i);
+            car.hull = box;
+            bool placed = TryPlaceCar(car, laneIndex, i < 2, i);
+            for (int offset = 1; !placed && offset < lanes.Count; offset++)
+                placed = TryPlaceCar(car, (laneIndex + offset) % lanes.Count, false, i);
+
+            if (placed)
+                cars.Add(car);
+            else
+                Destroy(go);
         }
     }
 
@@ -460,7 +490,7 @@ public class CityTraffic : MonoBehaviour
         return Mathf.Clamp(Mathf.RoundToInt(spread * (lanes.Count - 1)), 0, lanes.Count - 1);
     }
 
-    void PlaceCar(Car car, int laneIndex, bool nearPlayer, int slot)
+    bool TryPlaceCar(Car car, int laneIndex, bool nearPlayer, int slot)
     {
         laneIndex = Mathf.Clamp(laneIndex, 0, lanes.Count - 1);
         Lane lane = lanes[laneIndex];
@@ -474,8 +504,7 @@ public class CityTraffic : MonoBehaviour
                 : 0.5f;
             float offset = (slot % 2 == 0 ? 1f : -1f) * (14f + slot * 4f);
             fraction = Mathf.Clamp(fraction + offset / Mathf.Max(1f, lane.Length), 0.1f, 0.9f);
-            Vector3 candidate = Vector3.Lerp(lane.a, lane.b, fraction);
-            if (Vector3.Distance(candidate, reference) < 9f)
+            if (TooCloseToPlayer(Vector3.Lerp(lane.a, lane.b, fraction)))
                 fraction = Mathf.Clamp(fraction - offset * 2f / Mathf.Max(1f, lane.Length), 0.1f, 0.9f);
         }
         else
@@ -483,31 +512,66 @@ public class CityTraffic : MonoBehaviour
             fraction = Random.Range(0.15f, 0.85f);
         }
 
-        car.laneIndex = laneIndex;
-        car.lane = lane;
-        car.towardB = true;
-        car.respawnAt = Time.time + Random.Range(40f, 75f);
-        Vector3 direction = (lane.b - lane.a).normalized;
-        car.body.position = Vector3.Lerp(lane.a, lane.b, fraction);
-        car.body.rotation = Quaternion.LookRotation(direction, Vector3.up);
-        car.transform.SetPositionAndRotation(car.body.position, car.body.rotation);
+        Quaternion rotation = Quaternion.LookRotation(lane.b - lane.a, Vector3.up);
+        for (int attempt = 0; attempt < 10; attempt++)
+        {
+            float candidate = attempt == 0 ? fraction : attempt * 0.1f;
+            Vector3 position = Vector3.Lerp(lane.a, lane.b, candidate);
+            if (TooCloseToPlayer(position) || !CarFitsAt(car, position, rotation))
+                continue;
+
+            car.laneIndex = laneIndex;
+            car.lane = lane;
+            car.towardB = true;
+            car.respawnAt = Time.time + Random.Range(40f, 75f);
+            car.body.position = position;
+            car.body.rotation = rotation;
+            car.transform.SetPositionAndRotation(position, rotation);
+            // Another placement can run before the next physics step.
+            Physics.SyncTransforms();
+            return true;
+        }
+
+        return false;
+    }
+
+    bool CarFitsAt(Car car, Vector3 position, Quaternion rotation)
+    {
+        Vector3 center = position + rotation * car.hull.center;
+        Vector3 halfExtents = car.hull.size * 0.5f + new Vector3(CarSideClearance, 0f, CarSideClearance);
+        int hits = Physics.OverlapBoxNonAlloc(center, halfExtents, occupancyHits, rotation,
+            Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        if (hits == occupancyHits.Length)
+            return false;
+
+        for (int i = 0; i < hits; i++)
+            if (occupancyHits[i] != car.hull)
+                return false;
+
+        return true;
+    }
+
+    bool TooCloseToPlayer(Vector3 position)
+    {
+        if (playerVehicle == null) return false;
+        Vector3 separation = position - playerVehicle.position;
+        separation.y = 0f;
+        return separation.sqrMagnitude < PlayerSpawnClearance * PlayerSpawnClearance;
     }
 
     void RespawnCar(Car car, int slot)
     {
         Vector3 oldCenter = (car.lane.a + car.lane.b) * 0.5f;
-        int chosen = car.laneIndex;
         for (int attempt = 0; attempt < 20; attempt++)
         {
             int candidate = Random.Range(0, lanes.Count);
             Vector3 candidateCenter = (lanes[candidate].a + lanes[candidate].b) * 0.5f;
-            if (candidate != car.laneIndex && Vector3.Distance(oldCenter, candidateCenter) > 55f)
-            {
-                chosen = candidate;
-                break;
-            }
+            if (candidate != car.laneIndex && Vector3.Distance(oldCenter, candidateCenter) > 55f
+                && TryPlaceCar(car, candidate, false, slot))
+                return;
         }
-        PlaceCar(car, chosen, false, slot);
+        if (!TryPlaceCar(car, car.laneIndex, false, slot))
+            car.respawnAt = Time.time + 1f;
     }
 
     bool IsVisible(Vector3 world)
@@ -557,13 +621,28 @@ public class CityTraffic : MonoBehaviour
             if (delta.sqrMagnitude < 0.01f) continue;
 
             Vector3 direction = delta.normalized;
-            float speed = RoadAheadIsClear(car, direction) ? drivingSpeed : 0f;
+            if (PlayerBlocksPath(car, direction)) continue;
+
+            if (!RoadAheadIsClear(car, direction)) continue;
+
             Quaternion desired = Quaternion.LookRotation(direction, Vector3.up);
             Quaternion rotation = Quaternion.Slerp(car.body.rotation, desired, 1f - Mathf.Exp(-turnSpeed * dt));
+            Vector3 position = car.body.position + direction * (drivingSpeed * dt);
+            if (!CarFitsAt(car, position, rotation)) continue;
+
             car.body.MoveRotation(rotation);
-            if (speed > 0f)
-                car.body.MovePosition(car.body.position + direction * (speed * dt));
+            car.body.MovePosition(position);
         }
+    }
+
+    bool PlayerBlocksPath(Car car, Vector3 direction)
+    {
+        Bounds sweptHull = car.hull.bounds;
+        sweptHull.Encapsulate(new Bounds(sweptHull.center + direction * obstacleDistance, sweptHull.size));
+        foreach (Collider hull in playerHulls)
+            if (hull != null && hull.enabled && !hull.isTrigger && sweptHull.Intersects(hull.bounds))
+                return true;
+        return false;
     }
 
     bool RoadAheadIsClear(Car car, Vector3 direction)

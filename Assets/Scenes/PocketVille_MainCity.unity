@@ -6651,16 +6651,18 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   vehiclePrefab: {fileID: -6689036041284674117, guid: 5bb43b59d60720848bb6dd86992ac3ed, type: 3}
-  vehicleCount: 12
+  vehicleCount: 20
   drivingSpeed: 5
   turnSpeed: 5
   obstacleDistance: 7
   minimumRoadLength: 24
   modelRotationCorrection: {x: -90, y: 0, z: -90}
-  carModelsResourcesPath: KenneyVehicles
-  carShare: 0.5
+  carModelsResourcesPath: CairoTraffic
+  carShare: 1
+  taxiPrefab: {fileID: 1937464742802020, guid: b33a33b5ea8445eaa1c1e8490e1b41d5, type: 3}
+  taxiCount: 5
   sedanLength: 4.2
-  carModelYaw: 0
+  carModelYaw: 180
 --- !u!114 &35262134
 MonoBehaviour:
   m_ObjectHideFlags: 0
