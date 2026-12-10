@@ -6661,6 +6661,11 @@ MonoBehaviour:
   carShare: 1
   taxiPrefab: {fileID: 1937464742802020, guid: b33a33b5ea8445eaa1c1e8490e1b41d5, type: 3}
   taxiCount: 5
+  microbusPrefab: {fileID: -6689036041284674117, guid: 5b73583335502cd46b7fc8d0388e8c18, type: 3}
+  microbusCount: 2
+  microbusLandmarks:
+  - {fileID: 1680677268}
+  - {fileID: 6752010099}
   sedanLength: 4.2
   carModelYaw: 180
 --- !u!114 &35262134
@@ -34338,6 +34343,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 5707016ce0424eb4ba9c11ab46b6aa7e, type: 3}
+--- !u!4 &6752010099 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 3629621663843478284, guid: 5707016ce0424eb4ba9c11ab46b6aa7e, type: 3}
+  m_PrefabInstance: {fileID: 181836121}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &182239196
 PrefabInstance:
   m_ObjectHideFlags: 0

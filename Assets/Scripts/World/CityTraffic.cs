@@ -10,6 +10,7 @@ public class CityTraffic : MonoBehaviour
 {
     const float PlayerSpawnClearance = 10f;
     const float CarSideClearance = 0.2f;
+    const float MicrobusLength = 4.8f;
 
     [SerializeField] GameObject vehiclePrefab;
     [SerializeField, Range(1, 24)] int vehicleCount = 6;
@@ -28,6 +29,9 @@ public class CityTraffic : MonoBehaviour
     [SerializeField] GameObject taxiPrefab;
     [Tooltip("Number of car slots to fill with taxis.")]
     [SerializeField, Min(0)] int taxiCount;
+    [SerializeField] GameObject microbusPrefab;
+    [SerializeField, Min(0)] int microbusCount = 1;
+    [SerializeField] Transform[] microbusLandmarks = new Transform[0];
     [Tooltip("Length of the sedan in meters. All car models share one scale, so trucks stay bigger than cars.")]
     [SerializeField] float sedanLength = 4.2f;
     [Tooltip("Extra turn (degrees) for the car models. Set 180 if the cars drive backwards.")]
@@ -48,6 +52,7 @@ public class CityTraffic : MonoBehaviour
         public Transform transform;
         public Rigidbody body;
         public BoxCollider hull;
+        public Transform spawnLandmark;
         public Lane lane;
         public bool towardB;
         public int laneIndex;
@@ -294,8 +299,12 @@ public class CityTraffic : MonoBehaviour
         int wanted = Mathf.Min(vehicleCount, lanes.Count);
         int carCount = Mathf.FloorToInt(wanted * carShare);
         int taxis = taxiPrefab != null ? Mathf.Clamp(taxiCount, 0, carCount) : 0;
+        int civilianCount = carCount - taxis;
+        int microbuses = microbusPrefab != null ? Mathf.Clamp(microbusCount, 0, civilianCount) : 0;
         int carSlot = 0;
+        int civilianSlot = 0;
         int nextCarModel = 0;
+        int microbusesPlaced = 0;
         Physics.SyncTransforms();
 
         for (int i = 0; i < wanted; i++)
@@ -303,7 +312,13 @@ public class CityTraffic : MonoBehaviour
             int laneIndex = InitialLaneIndex(i, wanted);
             bool isCar = UsesCarModel(i);
             bool isTaxi = isCar && (carSlot + 1) * taxis / carCount > carSlot * taxis / carCount;
-            string label = (isTaxi ? "NPC Taxi " : isCar ? "NPC Car " : "NPC TukTuk ") + (i + 1);
+            int nextMicrobusSlot = Mathf.Min(
+                (microbusesPlaced + 1) * civilianCount / (microbuses + 1),
+                civilianCount - microbuses + microbusesPlaced);
+            bool isMicrobus = isCar && !isTaxi && microbusesPlaced < microbuses
+                && civilianSlot >= nextMicrobusSlot;
+            string label = (isTaxi ? "NPC Taxi " : isMicrobus ? "NPC Microbus "
+                : isCar ? "NPC Car " : "NPC TukTuk ") + (i + 1);
             GameObject go = new GameObject(label);
             go.transform.SetParent(trafficRoot, false);
             go.name = label;
@@ -311,8 +326,10 @@ public class CityTraffic : MonoBehaviour
             GameObject source = vehiclePrefab;
             if (isCar)
             {
-                source = isTaxi ? taxiPrefab : carModels[nextCarModel++ % carModels.Length];
+                source = isTaxi ? taxiPrefab : isMicrobus ? microbusPrefab
+                    : carModels[nextCarModel++ % carModels.Length];
                 carSlot++;
+                if (!isTaxi) civilianSlot++;
             }
             GameObject visual = Instantiate(source, go.transform);
             visual.name = "Visual";
@@ -325,7 +342,7 @@ public class CityTraffic : MonoBehaviour
 
             Vector3 carSize = Vector3.zero;
             if (isCar)
-                carSize = FitCarModel(visual.transform);
+                carSize = FitCarModel(visual.transform, isMicrobus ? source.transform : null);
 
             // The ambient vehicles are intentionally not driveable or fuel-consuming.
             foreach (TukTukController controller in visual.GetComponentsInChildren<TukTukController>(true))
@@ -374,12 +391,17 @@ public class CityTraffic : MonoBehaviour
             car.transform = go.transform;
             car.body = body;
             car.hull = box;
-            bool placed = TryPlaceCar(car, laneIndex, i < 2, i);
+            if (isMicrobus && microbusesPlaced < microbusLandmarks.Length)
+                car.spawnLandmark = microbusLandmarks[microbusesPlaced];
+            bool placed = TryPlaceNearLandmark(car, false) || TryPlaceCar(car, laneIndex, i < 2, i);
             for (int offset = 1; !placed && offset < lanes.Count; offset++)
                 placed = TryPlaceCar(car, (laneIndex + offset) % lanes.Count, false, i);
 
             if (placed)
+            {
                 cars.Add(car);
+                if (isMicrobus) microbusesPlaced++;
+            }
             else
                 Destroy(go);
         }
@@ -421,21 +443,31 @@ public class CityTraffic : MonoBehaviour
 
     // Stands a car model upright, points its length along the wrapper's forward axis, scales it
     // and sets it on the road centred on the wrapper. Returns its size for the collider.
-    Vector3 FitCarModel(Transform visual)
+    Vector3 FitCarModel(Transform visual, Transform microbusSource)
     {
         Transform wrapper = visual.parent;
+        bool isMicrobus = microbusSource != null;
         visual.localPosition = Vector3.zero;
-        visual.localRotation = Quaternion.Euler(0f, carModelYaw, 0f);
-        visual.localScale = Vector3.one * carScale;
+        // The Hiace's import root already rotates its Z-up mesh to face +Z.
+        visual.localRotation = isMicrobus ? microbusSource.localRotation : Quaternion.Euler(0f, carModelYaw, 0f);
+        visual.localScale = isMicrobus ? microbusSource.localScale : Vector3.one * carScale;
         Bounds b = LocalBounds(wrapper, visual);
 
-        if (b.size.y > b.size.x && b.size.y > b.size.z)
+        if (isMicrobus)
+        {
+            if (b.size.z > 0.01f)
+            {
+                visual.localScale *= MicrobusLength / b.size.z;
+                b = LocalBounds(wrapper, visual);
+            }
+        }
+        else if (b.size.y > b.size.x && b.size.y > b.size.z)
         {
             // exported Z-up: tip it upright
             visual.localRotation = Quaternion.Euler(0f, carModelYaw, 0f) * Quaternion.Euler(-90f, 0f, 0f);
             b = LocalBounds(wrapper, visual);
         }
-        if (b.size.x > b.size.z * 1.15f)
+        if (!isMicrobus && b.size.x > b.size.z * 1.15f)
         {
             // length lies sideways: turn it to face forward
             visual.localRotation = Quaternion.Euler(0f, 90f, 0f) * visual.localRotation;
@@ -490,6 +522,44 @@ public class CityTraffic : MonoBehaviour
         return Mathf.Clamp(Mathf.RoundToInt(spread * (lanes.Count - 1)), 0, lanes.Count - 1);
     }
 
+    bool TryPlaceNearLandmark(Car car, bool offscreenOnly)
+    {
+        if (car.spawnLandmark == null) return false;
+
+        Vector3 landmark = car.spawnLandmark.position;
+        float bestDistance = 35f * 35f;
+        int bestLane = -1;
+        Vector3 bestPosition = Vector3.zero;
+        Quaternion bestRotation = Quaternion.identity;
+        for (int i = 0; i < lanes.Count; i++)
+        {
+            Lane lane = lanes[i];
+            Vector3 segment = lane.b - lane.a;
+            float length = lane.Length;
+            float endClearance = 3f / length;
+            float closest = Vector3.Dot(landmark - lane.a, segment) / segment.sqrMagnitude;
+            Quaternion rotation = Quaternion.LookRotation(segment, Vector3.up);
+            for (int step = -3; step <= 3; step++)
+            {
+                float fraction = Mathf.Clamp(closest + step * 4f / length, endClearance, 1f - endClearance);
+                Vector3 position = Vector3.Lerp(lane.a, lane.b, fraction);
+                float distance = (position - landmark).sqrMagnitude;
+                if (distance >= bestDistance || TooCloseToPlayer(position)
+                    || (offscreenOnly && IsVisible(position)) || !CarFitsAt(car, position, rotation))
+                    continue;
+
+                bestDistance = distance;
+                bestLane = i;
+                bestPosition = position;
+                bestRotation = rotation;
+            }
+        }
+
+        if (bestLane < 0) return false;
+        PlaceCarAt(car, bestLane, bestPosition, bestRotation);
+        return true;
+    }
+
     bool TryPlaceCar(Car car, int laneIndex, bool nearPlayer, int slot)
     {
         laneIndex = Mathf.Clamp(laneIndex, 0, lanes.Count - 1);
@@ -520,19 +590,24 @@ public class CityTraffic : MonoBehaviour
             if (TooCloseToPlayer(position) || !CarFitsAt(car, position, rotation))
                 continue;
 
-            car.laneIndex = laneIndex;
-            car.lane = lane;
-            car.towardB = true;
-            car.respawnAt = Time.time + Random.Range(40f, 75f);
-            car.body.position = position;
-            car.body.rotation = rotation;
-            car.transform.SetPositionAndRotation(position, rotation);
-            // Another placement can run before the next physics step.
-            Physics.SyncTransforms();
+            PlaceCarAt(car, laneIndex, position, rotation);
             return true;
         }
 
         return false;
+    }
+
+    void PlaceCarAt(Car car, int laneIndex, Vector3 position, Quaternion rotation)
+    {
+        car.laneIndex = laneIndex;
+        car.lane = lanes[laneIndex];
+        car.towardB = true;
+        car.respawnAt = Time.time + Random.Range(40f, 75f);
+        car.body.position = position;
+        car.body.rotation = rotation;
+        car.transform.SetPositionAndRotation(position, rotation);
+        // Another placement can run before the next physics step.
+        Physics.SyncTransforms();
     }
 
     bool CarFitsAt(Car car, Vector3 position, Quaternion rotation)
@@ -561,6 +636,8 @@ public class CityTraffic : MonoBehaviour
 
     void RespawnCar(Car car, int slot)
     {
+        if (TryPlaceNearLandmark(car, true)) return;
+
         Vector3 oldCenter = (car.lane.a + car.lane.b) * 0.5f;
         for (int attempt = 0; attempt < 20; attempt++)
         {
