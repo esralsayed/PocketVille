@@ -6622,6 +6622,11 @@ MonoBehaviour:
   - {fileID: 1332946792230564792, guid: cab265c9f8731714290ec0a1569e469d, type: 3}
   walkerCount: 36
   walkSpeed: 1.2
+  donkeyPrefab: {fileID: 919132149155446097, guid: 13c258e1e3ac05d4495878f76780fc06, type: 3}
+  donkeyLandmarks:
+  - {fileID: 1707982952}
+  - {fileID: 1680677268}
+  - {fileID: 6752010099}
 --- !u!114 &35262132
 MonoBehaviour:
   m_ObjectHideFlags: 0

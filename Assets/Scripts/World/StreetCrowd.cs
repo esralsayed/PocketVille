@@ -16,11 +16,18 @@ public class StreetCrowd : MonoBehaviour
     [SerializeField] int walkerCount = 24;
     [Tooltip("Walking speed in meters per second. The walk clip is scaled to match.")]
     [SerializeField] float walkSpeed = 1.2f;
+    [SerializeField] GameObject donkeyPrefab;
+    [SerializeField] Transform[] donkeyLandmarks = new Transform[0];
 
     // Walking.anim covers about 1.47 m/s at animator speed 1.
     const float ClipMetersPerSecond = 1.47f;
     const float MinSpawnSeparation = 7f;
+    const float DonkeyLength = 2.05f;
     static readonly int WalkingHash = Animator.StringToHash("Walking");
+    static readonly Vector3[] DonkeySidewalkOffsets =
+    {
+        Vector3.right, Vector3.left, Vector3.forward, Vector3.back
+    };
 
     class Walker
     {
@@ -46,6 +53,12 @@ public class StreetCrowd : MonoBehaviour
     readonly Dictionary<int, float> edgeOffset = new Dictionary<int, float>();
     Transform crowdRoot;
     Camera viewCamera;
+    Mesh donkeyIdleMesh;
+
+    void OnDestroy()
+    {
+        if (donkeyIdleMesh != null) Destroy(donkeyIdleMesh);
+    }
 
     void Start()
     {
@@ -55,13 +68,15 @@ public class StreetCrowd : MonoBehaviour
     IEnumerator SpawnWhenReady()
     {
         yield return null;
+        List<Vector3> sidewalkPoints = CollectSidewalks();
+        SpawnDonkeys(sidewalkPoints);
         if (characterPrefabs == null || characterPrefabs.Length == 0)
         {
             Debug.LogWarning("StreetCrowd: assign character prefabs.");
             yield break;
         }
 
-        BuildRoutes();
+        BuildRoutes(sidewalkPoints);
         if (routes.Count == 0)
         {
             Debug.LogWarning("StreetCrowd: no clear sidewalk routes found.");
@@ -209,9 +224,105 @@ public class StreetCrowd : MonoBehaviour
             && viewport.y > -0.05f && viewport.y < 1.05f;
     }
 
-    void BuildRoutes()
+    void SpawnDonkeys(List<Vector3> sidewalkPoints)
     {
-        List<Vector3> points = CollectSidewalks();
+        if (donkeyPrefab == null || donkeyLandmarks.Length == 0
+            || !donkeyPrefab.TryGetComponent(out MeshFilter mesh) || mesh.sharedMesh == null)
+            return;
+
+        Bounds bounds = mesh.sharedMesh.bounds;
+        donkeyIdleMesh = DonkeyIdle.CreateIdleMesh(mesh.sharedMesh);
+        float scale = DonkeyLength / bounds.size.x;
+        Quaternion importRotation = donkeyPrefab.transform.localRotation;
+        var placed = new List<Vector3>();
+        Transform root = new GameObject("Street Donkeys").transform;
+        root.SetParent(transform, false);
+        foreach (Transform landmark in donkeyLandmarks)
+        {
+            if (landmark == null) continue;
+
+            float bestScore = float.PositiveInfinity;
+            Vector3 bestPosition = Vector3.zero;
+            Quaternion bestRotation = Quaternion.identity;
+            foreach (Vector3 tile in sidewalkPoints)
+            {
+                float distance = FlatDistance(tile, landmark.position);
+                if (distance < 12f || distance > 42f) continue;
+
+                foreach (Vector3 side in DonkeySidewalkOffsets)
+                {
+                    Vector3 candidate = tile + side * 1.15f;
+                    float score = Mathf.Abs(FlatDistance(candidate, landmark.position) - 17f);
+                    if (score >= bestScore || placed.Exists(p => FlatDistance(p, candidate) < 10f))
+                        continue;
+
+                    // Keep the long axis parallel to the pavement edge.
+                    float yaw = side.x != 0f ? 90f : 0f;
+                    if (side.x + side.z < 0f) yaw += 180f;
+                    Quaternion rotation = Quaternion.Euler(0f, yaw, 0f) * importRotation;
+                    Vector3 size = rotation * (bounds.extents * scale);
+                    Vector3 extents = new Vector3(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
+                    if (!TryGetSidewalkGround(candidate, out Vector3 ground)
+                        || !DonkeyHasClearFootprint(ground, extents))
+                        continue;
+
+                    bestScore = score;
+                    bestPosition = ground + Vector3.up * extents.y - rotation * (bounds.center * scale);
+                    bestRotation = rotation;
+                }
+            }
+
+            if (float.IsPositiveInfinity(bestScore))
+                continue;
+
+            Quaternion rotationAtSpawn = placed.Count < 2
+                ? Quaternion.Euler(0f, 180f, 0f) * bestRotation
+                : bestRotation;
+            Vector3 positionAtSpawn = bestPosition + (bestRotation * (bounds.center * scale))
+                - (rotationAtSpawn * (bounds.center * scale));
+            GameObject donkey = Instantiate(donkeyPrefab, positionAtSpawn, rotationAtSpawn, root);
+            donkey.name = "NPC Donkey " + (placed.Count + 1);
+            donkey.transform.localScale = Vector3.one * scale;
+            if (donkeyIdleMesh != null)
+                donkey.AddComponent<DonkeyIdle>().Initialize(donkeyIdleMesh, placed.Count * 2.7f);
+            placed.Add(bestPosition);
+        }
+    }
+
+    static bool DonkeyHasClearFootprint(Vector3 ground, Vector3 extents)
+    {
+        foreach (Vector3 direction in DonkeySidewalkOffsets)
+        {
+            Vector3 edge = ground + Vector3.Scale(direction, extents);
+            if (!TryGetSidewalkGround(edge, out Vector3 support) || Mathf.Abs(support.y - ground.y) > 0.1f)
+                return false;
+        }
+
+        Vector3 center = ground + Vector3.up * (extents.y + 0.06f);
+        return !Physics.CheckBox(center, extents + new Vector3(0.2f, 0f, 0.2f),
+            Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+    }
+
+    static bool TryGetSidewalkGround(Vector3 point, out Vector3 ground)
+    {
+        ground = point;
+        if (!Physics.Raycast(point + Vector3.up, Vector3.down, out RaycastHit hit, 2f,
+                Physics.AllLayers, QueryTriggerInteraction.Ignore) || hit.normal.y < 0.9f)
+            return false;
+
+        for (Transform surface = hit.collider.transform; surface != null; surface = surface.parent)
+        {
+            if (!surface.name.StartsWith("Sideway") && !surface.name.StartsWith("Sidewalk"))
+                continue;
+
+            ground = hit.point;
+            return true;
+        }
+        return false;
+    }
+
+    void BuildRoutes(List<Vector3> points)
+    {
         edgeOffset.Clear();
         List<Node> nodes = new List<Node>();
         for (int i = 0; i < points.Count; i++)
