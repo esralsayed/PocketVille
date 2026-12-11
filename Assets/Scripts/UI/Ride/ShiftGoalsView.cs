@@ -55,10 +55,12 @@ public class ShiftGoalsView : MonoBehaviour
             if (rows[i].root.activeSelf) rows[i].root.SetActive(false);
     }
 
-    /// <summary>shown = a shift is running and nothing covers the HUD; open = the card is unfolded.</summary>
+    /// <summary>shown = a shift is running and nothing covers the HUD; open = the card is unfolded (GOALS button hidden).</summary>
     public void SetVisible(bool shown, bool open)
     {
         if (gameObject.activeSelf != shown) gameObject.SetActive(shown);
         if (card.activeSelf != open) card.SetActive(open);
+        // the open card sits in the button's spot, so the button only shows while the card is folded
+        if (goalsButton.gameObject.activeSelf == open) goalsButton.gameObject.SetActive(!open);
     }
 }

@@ -6492,11 +6492,11 @@ RectTransform:
   - {fileID: 3950242081650406549}
   m_Father: {fileID: 1846940527320554376}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 1}
-  m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 40, y: -262}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: -40, y: -320}
   m_SizeDelta: {x: 380, y: 525}
-  m_Pivot: {x: 0, y: 1}
+  m_Pivot: {x: 1, y: 1}
 --- !u!222 &5800959943059096127
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -8920,11 +8920,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8706074951637755857, guid: 017151f8849462c4899c7cf8c75f024e, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: 40
+      value: 24
       objectReference: {fileID: 0}
     - target: {fileID: 8706074951637755857, guid: 017151f8849462c4899c7cf8c75f024e, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -800
+      value: -182
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
