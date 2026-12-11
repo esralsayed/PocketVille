@@ -172,3 +172,59 @@ Other scenes are pack demos; ignore them.
   roles (e.g. show the gold box while driving and hide the RideHUD "$", or the reverse).
 - Dirty plates pile on the koshary stand is on the floor, outside the counter camera view;
   move it up or add an on-screen wash button when building plate washing.
+- Chef rank / shift clarity: make level (rank) names clearer, show what it takes to reach the
+  next rank (e.g. "2 more shifts to Line Cook"), and add rewards and incentives for ranking up
+  (better pay, unlocks, etc.). Ranks live in KosharyLevels.RankTitle.
+- Driver role: make the pavement / sidewalks not bumpy for the rickshaw (smooth out the ride
+  when driving over curbs and pavement).
+
+## Newspaper main menu (branch newspaper-main-menu)
+- Replaces the painted menu in MainMenu.unity. Everything lives in Assets/Main Menu Assets/:
+  Fonts/ (TTF + TMP font assets: AlfaSlabOne, Amiri (+Bold), BalooBhaijaan2 Bold/ExtraBold, SedgwickAve;
+  Arabic TTFs in Fonts/Arabic are only sources for sprites), Sprites/ (paper, blurred city, 9-slice frames,
+  Ar_* = Arabic text baked to white sprites, tint them with Image colour), Animations/ (PaperButton.controller:
+  hover lift / press via Button Animation transition), Prefabs/Buttons (PaperButton base + variants Gold, Sky,
+  Cream, Icon, Round), Prefabs/Parts (Masthead, Headline, LeadStory, SideStory, QuickNews, NewsBrief,
+  CitizenIDCard, PlayerColumn, NewspaperPaper, ProfileSlotRow, SwitchProfilePopup), Prefabs/Screens/NewspaperMainMenu.
+- TMP can't shape Arabic: Arabic words are sprites (generator scripts in claude.ai project files main-menu-build/generator).
+  Arabic-Indic digits (national number) are plain TMP text in Baloo.
+- Scripts (references only, buttons call them through Inspector OnClick lists): NewspaperMenuView (fills name,
+  wallet, ranks, ID number; START A SHIFT = chef, JOIN THE FLEET = driver, ITEM/MUSIC SHOP, Switch),
+  SwitchProfileView + ProfileSlotRowView (pick / new / delete with a second "SURE?" press). Quit = MainMenuController.QuitGame.
+- RickshawSkinShop and TukTukMusicShop check NewspaperMenuView.InScene: when true they skip the old invisible
+  profile hit areas and hide their floating OPEN buttons. Old MainMenuCanvas children are switched off, not deleted.
+- Layout was built from the 1280x720 CalmTex design scaled x1.5 onto the 1920x1080 canvas; CSS rotate(r) = Unity z -r.
+- Intro: NewspaperMainMenu has an Animator (Animations/NewspaperMainMenu.controller, one state playing MenuIntro.anim,
+  ~2.15 s incl. a 0.5 s hold at the start, Animator Update Mode = Normal (UnscaledTime skipped the whole intro on the slow first frame), write defaults off, no exit transition so the last frame holds) and a CanvasGroup the clip keeps unclickable
+  until 1.6 s. Folded paper = Parts/ClosedNewspaper (inactive by default; the clip switches it on/off). The clip owns
+  card position/rotation, paper scale and side-button scales, so change those in the clip, not the Inspector.
+- Fold/unfold: controller states Intro -> Open (PaperOpenPose) --Fold--> Folding (PaperFold) -> Closed (PaperClosedPose)
+  --Unfold--> Unfolding (PaperUnfold) -> Open. The open paper's round X and the folded paper's READ THE PAPER / sheet click
+  call Animator.SetTrigger from their OnClick lists. START A SHIFT (open or folded) opens the RolePicker; JOIN THE FLEET
+  was removed. QUIT = PaperButton_Dark at the bottom of PlayerColumn, wired in the scene to MainMenuController.QuitGame.
+- Role picker (newspaper style): Assets/Main Menu Assets/Prefabs/Screens/RolePicker.prefab replaces the old
+  Assets/Prefabs/UI/Menu/RolePicker.prefab in MainMenu.unity (old prefab file kept, unused). Same RoleSelectMenu script;
+  the sheet shows "PICK TODAY'S JOB" and two classified ads built from Parts/JobAd (driver = Sky PLAY, chef = PLAY with
+  Fill overridden to gold). LastPlayedHighlight is a red marker loop around the last played role's PLAY button.
+  Opening plays Animations/RolePickerPop.anim (RolePicker.controller, one "Pop" state, UnscaledTime): a 0.62 s wobbly
+  scale/rotation pop on Sheet plus the dim fading in. The clip owns Sheet scale/rotation and Dim alpha.
+- Role picker header: no subtitle line. Sheet/HiringStamp is a red rubber stamp ("NOW HIRING" + the profile name in
+  SedgwickAve), filled through RoleSelectMenu.profileNameText (optional field, name in capitals). The pop clip (0.8 s) thumps
+  the stamp in at 0.5 s. The last-played red loop is 325x92 around PLAY so the rank line above it stays readable.
+- Item shop (newspaper "MARKETPLACE"): Prefabs/Screens/ItemShop (instance under MainMenuCanvas, inactive) + Parts/SkinAd
+  (one classified ad per skin; SkinAdView = references only). ItemShopView.cs holds the screen's references and calls the
+  shared rules in RickshawSkins (EquippedId, Owns, IsLockedFor, IsEquipped, BuyOrEquip) that the old dark RickshawSkinShop
+  panel also uses, so prices / owned / equipped are the same everywhere. Ad OnClick -> ItemShopView.Select(index), action
+  button -> OnAction, BACK -> Close, Esc closes. The photo is a RawImage of Assets/Arts/UI/SkinShopPreview.renderTexture; the
+  scene instance points previewCam / previewModel at RickshawSkinShop/SkinShopPreview (ItemShopView spins the model and sets
+  the camera background while open). Pop = Animations/ItemShopPop.anim (copy of the role-picker wobble + Wallet thump) on
+  ItemShop.controller. NewspaperMenuView.itemShopView opens it; the old itemShop field stays for the music shop, and the
+  pause-menu "ITEM SHOP" flag (RickshawSkins.OpenShopOnLoad) is handled by NewspaperMenuView when the newspaper is in the scene.
+- Music shop (newspaper "THE TUK-TUK HIT LIST"): Prefabs/Screens/MusicShop (instance under MainMenuCanvas, inactive),
+  Parts/TrackRow (TrackRowView = references only), Parts/WalletBadge (shared with ItemShop). MusicShopView.cs makes one
+  TrackRow copy per clip in Resources/Audio/TukTukMusic (songs are auto-detected) and keeps FooterNote under the last row.
+  Buying goes through TukTukMusicCatalog.Owns / BuyTrack, shared with the old TukTukMusicShop. TMP can't join Arabic, so
+  MusicShopView.trackNames holds an English title + artist per clip (fallback = Latin part of the file name). The LISTEN
+  button plays a 10 s preview from 30 s in through the root AudioSource. Pop = Animations/MusicShopPop.anim on
+  MusicShop.controller. NewspaperMenuView.musicShopView opens it. Sprites Cassette, PlayIcon, StopIcon, MusicNote come from
+  main-menu-build/generator/music_sprites.py.

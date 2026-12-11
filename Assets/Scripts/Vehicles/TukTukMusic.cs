@@ -22,6 +22,28 @@ public static class TukTukMusicCatalog
         return clip == null ? "Unknown track" : clip.name.Replace('_', ' ').Trim();
     }
 
+    // ---- shared store rules (used by the old store AND the newspaper MusicShopView) ----
+    public enum BuyResult { NoProfile, AlreadyOwned, NotEnoughCoins, Bought }
+
+    public static bool Owns(PlayerProfileData profile, string id)
+    {
+        return profile != null && profile.ownedTukTukMusic != null && profile.ownedTukTukMusic.Contains(id);
+    }
+
+    /// <summary>Pays TrackPrice, adds the track to the driving queue and saves the profile.</summary>
+    public static BuyResult BuyTrack(PlayerProfileData profile, string trackId)
+    {
+        if (profile == null) return BuyResult.NoProfile;
+        if (profile.ownedTukTukMusic == null) profile.ownedTukTukMusic = new List<string>();
+        if (profile.ownedTukTukMusic.Contains(trackId)) return BuyResult.AlreadyOwned;
+        if (profile.money < TrackPrice) return BuyResult.NotEnoughCoins;
+        profile.money -= TrackPrice;
+        profile.ownedTukTukMusic.Add(trackId);
+        if (string.IsNullOrEmpty(profile.selectedTukTukMusic)) profile.selectedTukTukMusic = trackId;
+        if (ProfileManager.Instance != null) ProfileManager.Instance.SaveActiveProfile();
+        return BuyResult.Bought;
+    }
+
     public static AudioClip Find(AudioClip[] clips, string id)
     {
         if (clips == null || string.IsNullOrEmpty(id)) return null;
@@ -55,6 +77,7 @@ public class TukTukMusicShop : MonoBehaviour
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         BuildUi();
         shopRoot.SetActive(false);
+        if (NewspaperMenuView.InScene) openButton.SetActive(false); // the newspaper menu has its own MUSIC SHOP button
     }
 
     void BuildUi()
@@ -138,7 +161,7 @@ public class TukTukMusicShop : MonoBehaviour
     public void CloseShop()
     {
         shopRoot.SetActive(false);
-        openButton.SetActive(true);
+        openButton.SetActive(!NewspaperMenuView.InScene);
     }
 
     void Refresh()
@@ -197,27 +220,18 @@ public class TukTukMusicShop : MonoBehaviour
 
     bool Owns(PlayerProfileData profile, string id)
     {
-        return profile != null && profile.ownedTukTukMusic != null && profile.ownedTukTukMusic.Contains(id);
+        return TukTukMusicCatalog.Owns(profile, id);
     }
 
     void Buy(string trackId)
     {
-        PlayerProfileData profile = Profile;
-        if (profile == null) return;
-        if (profile.ownedTukTukMusic == null) profile.ownedTukTukMusic = new List<string>();
-        if (profile.ownedTukTukMusic.Contains(trackId)) return;
-
-        if (profile.money < TukTukMusicCatalog.TrackPrice)
+        TukTukMusicCatalog.BuyResult result = TukTukMusicCatalog.BuyTrack(Profile, trackId);
+        if (result == TukTukMusicCatalog.BuyResult.NotEnoughCoins)
         {
             messageText.text = "Not enough coins. Complete more rides to buy this song.";
             return;
         }
-
-        profile.money -= TukTukMusicCatalog.TrackPrice;
-        profile.ownedTukTukMusic.Add(trackId);
-        if (string.IsNullOrEmpty(profile.selectedTukTukMusic))
-            profile.selectedTukTukMusic = trackId;
-        ProfileManager.Instance.SaveActiveProfile();
+        if (result != TukTukMusicCatalog.BuyResult.Bought) return;
 
         ProfileSelectionUI slots = FindFirstObjectByType<ProfileSelectionUI>(FindObjectsInactive.Include);
         if (slots != null) slots.RefreshUI();

@@ -61,6 +61,51 @@ public static class RickshawSkins
         return s;
     }
 
+    // ---- shared shop rules (used by the old dark shop panel AND the newspaper ItemShopView) ----
+    public enum ActionResult { NoProfile, AlreadyEquipped, Locked, NotEnoughCoins, Bought, Equipped }
+
+    public static string EquippedId(PlayerProfileData p)
+    {
+        return (p == null || string.IsNullOrEmpty(p.equippedSkin)) ? "classic" : p.equippedSkin;
+    }
+
+    public static bool Owns(PlayerProfileData p, Skin skin)
+    {
+        if (skin.price == 0) return true;
+        return p != null && p.ownedSkins != null && p.ownedSkins.Contains(skin.id);
+    }
+
+    // a skin the profile already owns stays usable, whatever its unlock level
+    public static bool IsLockedFor(PlayerProfileData p, Skin skin)
+    {
+        return !Owns(p, skin) && IsLocked(skin, p != null ? p.levelsCompleted : 0);
+    }
+
+    public static bool IsEquipped(PlayerProfileData p, Skin skin)
+    {
+        return skin.id == EquippedId(p);
+    }
+
+    /// <summary>Buys the skin if needed (paying its price), then equips it and saves the profile.</summary>
+    public static ActionResult BuyOrEquip(PlayerProfileData p, Skin skin)
+    {
+        if (p == null) return ActionResult.NoProfile;
+        if (IsEquipped(p, skin)) return ActionResult.AlreadyEquipped;
+        if (IsLockedFor(p, skin)) return ActionResult.Locked;
+        if (p.ownedSkins == null) p.ownedSkins = new List<string>();
+        bool bought = false;
+        if (!Owns(p, skin))
+        {
+            if (p.money < skin.price) return ActionResult.NotEnoughCoins;
+            p.money -= skin.price;
+            p.ownedSkins.Add(skin.id);
+            bought = true;
+        }
+        p.equippedSkin = skin.id;
+        if (ProfileManager.Instance != null) ProfileManager.Instance.SaveActiveProfile();
+        return bought ? ActionResult.Bought : ActionResult.Equipped;
+    }
+
     public static bool IsLocked(Skin skin, int levelsCompleted)
     {
         return skin.unlockLevel == ComingSoon || levelsCompleted < skin.unlockLevel;
@@ -474,9 +519,10 @@ public class RickshawSkinShop : MonoBehaviour
             BuildUi();
         }
         shopRoot.SetActive(false);
+        if (NewspaperMenuView.InScene) openButton.SetActive(false); // the newspaper menu has its own ITEM SHOP button
 
         // coming back from the in-game pause menu with "ITEM SHOP": open the shop right away
-        if (RickshawSkins.OpenShopOnLoad)
+        if (RickshawSkins.OpenShopOnLoad && !NewspaperMenuView.InScene) // the newspaper menu opens its own ItemShopView
         {
             RickshawSkins.OpenShopOnLoad = false;
             OpenShop();
@@ -518,7 +564,8 @@ public class RickshawSkinShop : MonoBehaviour
         previewCam.enabled = false;
 
         // the profile-screen click areas are still created at runtime; keep them underneath the shop screen
-        BuildProfileMenu(shopCanvas.transform);
+        // the newspaper main menu has its own real profile buttons, so skip the old invisible click areas
+        if (!NewspaperMenuView.InScene) BuildProfileMenu(shopCanvas.transform);
         foreach (string objName in new[] { "ProfileHitAreas", "ActiveProfile", "ProfileMessage" })
         {
             Transform t = shopCanvas.transform.Find(objName);
@@ -616,7 +663,7 @@ public class RickshawSkinShop : MonoBehaviour
         MakeText(openRt, "ITEM SHOP", 36, FontStyle.Bold, TextAnchor.MiddleCenter, new Color(0.1f, 0.1f, 0.1f, 1f));
         openButton = openRt.gameObject;
 
-        if (!baking) BuildProfileMenu(canvasObj.transform);
+        if (!baking && !NewspaperMenuView.InScene) BuildProfileMenu(canvasObj.transform);
 
         // shop screen
         RectTransform rootRt = MakeRect(canvasObj.transform, "ShopRoot", new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 3000f));
@@ -760,7 +807,7 @@ public class RickshawSkinShop : MonoBehaviour
     {
         open = false;
         shopRoot.SetActive(false);
-        openButton.SetActive(true);
+        openButton.SetActive(!NewspaperMenuView.InScene);
         if (previewCam != null) previewCam.enabled = false;
     }
 
@@ -778,23 +825,11 @@ public class RickshawSkinShop : MonoBehaviour
             RickshawSkins.Apply(previewModel.transform, bodyMaterialName, RickshawSkins.All[selected]);
     }
 
-    bool Owns(PlayerProfileData p, RickshawSkins.Skin skin)
-    {
-        if (skin.price == 0) return true;
-        return p != null && p.ownedSkins != null && p.ownedSkins.Contains(skin.id);
-    }
+    bool Owns(PlayerProfileData p, RickshawSkins.Skin skin) { return RickshawSkins.Owns(p, skin); }
 
-    // a skin the profile already owns stays usable, whatever its unlock level
-    bool IsLocked(PlayerProfileData p, RickshawSkins.Skin skin)
-    {
-        return !Owns(p, skin) && RickshawSkins.IsLocked(skin, p != null ? p.levelsCompleted : 0);
-    }
+    bool IsLocked(PlayerProfileData p, RickshawSkins.Skin skin) { return RickshawSkins.IsLockedFor(p, skin); }
 
-    bool IsEquipped(PlayerProfileData p, RickshawSkins.Skin skin)
-    {
-        string equipped = (p == null || string.IsNullOrEmpty(p.equippedSkin)) ? "classic" : p.equippedSkin;
-        return skin.id == equipped;
-    }
+    bool IsEquipped(PlayerProfileData p, RickshawSkins.Skin skin) { return RickshawSkins.IsEquipped(p, skin); }
 
     void Refresh()
     {
@@ -855,26 +890,15 @@ public class RickshawSkinShop : MonoBehaviour
     public void OnAction()
     {
         PlayerProfileData p = Profile;
-        if (p == null) return;
-        if (p.ownedSkins == null) p.ownedSkins = new List<string>();
-
         RickshawSkins.Skin sel = RickshawSkins.All[selected];
-        if (IsEquipped(p, sel) || IsLocked(p, sel)) return;
-
-        if (!Owns(p, sel))
+        RickshawSkins.ActionResult result = RickshawSkins.BuyOrEquip(p, sel);
+        if (result == RickshawSkins.ActionResult.NotEnoughCoins)
         {
-            if (p.money < sel.price)
-            {
-                messageText.text = "Not enough coins - you need $ " + sel.price + ". Earn more by driving customers!";
-                return;
-            }
-            p.money -= sel.price;
-            p.ownedSkins.Add(sel.id);
-            messageText.text = "";
+            messageText.text = "Not enough coins - you need $ " + sel.price + ". Earn more by driving customers!";
+            return;
         }
-
-        p.equippedSkin = sel.id;
-        if (ProfileManager.Instance != null) ProfileManager.Instance.SaveActiveProfile();
+        if (result != RickshawSkins.ActionResult.Bought && result != RickshawSkins.ActionResult.Equipped) return;
+        messageText.text = "";
         ProfileSelectionUI slotsUi = FindFirstObjectByType<ProfileSelectionUI>(FindObjectsInactive.Include);
         if (slotsUi != null) slotsUi.RefreshUI(); // keeps the money shown on the profile cards up to date
         Refresh();

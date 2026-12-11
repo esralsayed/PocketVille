@@ -16,6 +16,8 @@ public class RoleSelectMenu : MonoBehaviour
 {
     [Header("Texts")]
     [SerializeField] TMP_Text subtitleText;
+    [Tooltip("Optional: gets only the profile name in capitals (newspaper hiring stamp).")]
+    [SerializeField] TMP_Text profileNameText;
     [SerializeField] TMP_Text driverRankText;
     [SerializeField] TMP_Text chefRankText;
 
@@ -73,6 +75,9 @@ public class RoleSelectMenu : MonoBehaviour
     {
         PlayerProfileData profile = ProfileManager.Instance != null ? ProfileManager.Instance.ActiveProfile : null;
         string current = Roles.Current;
+
+        if (profileNameText != null)
+            profileNameText.text = profile != null ? profile.profileName.ToUpperInvariant() : "";
 
         if (subtitleText != null)
             subtitleText.text = profile != null
