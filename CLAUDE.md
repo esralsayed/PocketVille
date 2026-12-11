@@ -90,6 +90,35 @@ Other scenes are pack demos; ignore them.
 - Controls: WASD move/drive, Enter board/leave, P pick up/drop off, Space handbrake,
   right mouse drag = orbit camera on foot, Esc = pause.
 
+## Driver contract picker + shift receipt (controls redesign phase 1, branch claude/project-thread-j874rs)
+- Replaces the old LevelMessagePanel (still in ContractPanel.prefab, kept switched off, unused). Both new
+  screens are nested prefabs inside Assets/Prefabs/UI/Ride/ContractPanel.prefab; ContractPanelView.board / .receipt.
+- ContractBoard.prefab ("today's fares"): shown at the start of every city visit over the LIVE city (time keeps
+  running, Dim = 50% black, which looks like ~28% because the project is in Linear colour space). Header = title
+  (SedgwickAve + material "SedgwickAve SDF - Ink Shadow" = TMP underlay hard shadow) + black RANK tag. Tickets/ holds
+  3 instances of Parts/ContractTicket.prefab (Standard / Precision / Night, same order as GenerateOffers); band colour,
+  type name, tag and the Arabic nickname sprite (Ar_FareStandard / Ar_FarePrecision / Ar_FareNight, Lalezar, made with
+  arabic_reshaper + PIL, isolated forms Lalezar lacks fall back to the base letter) are per-instance overrides.
+  BottomBar = Esc keycap, CONTINUE (PaperButton_Gold instance), SelectedName.
+- Flow (RickshawRideSystem.Contracts.cs): ShowLevelIntro fills the tickets (FillTicket / ShortRules) and hides the
+  driving HUD (SetDrivingUiVisible). Ticket click -> SelectOffer (ContractTicketView tweens: picked = straight, x1.14,
+  on top, MY JOB stamp; others x0.94). CONTINUE -> ContinueWithSelectedOffer -> StartLevel (board fades out, HUD back).
+  Esc on the board -> CloseContractBoard: free drive, no shift (there is no way back to the board except reloading the
+  city, e.g. pause > Main Menu). The Precision offer's title is now "Careful Driver" (RickshawLevels).
+- ShiftReceipt.prefab: SHIFT DONE! / SHIFT FAILED, rows customers / clock / rating / crashes / fines (only the rules the
+  contract has), tick/cross sprites, the failed rule highlighted red (FailLevel(ContractRule, reason) knows which rule),
+  BONUS +N or WALLET BACK TO N, a note line (fail reason or new skin), PAID/VOID stamp, buttons NEXT SHIFT / ITEM SHOP /
+  MAIN MENU or RETRY / MAIN MENU (hooked up in BindUi). Money restore, MarkLevelCompleted, skins are unchanged.
+- Views (references only): ContractBoardView, ContractTicketView (+ the select tween), ShiftReceiptView (+ SetRow helper).
+- Pop animations: Main Menu Assets/Animations/ContractBoardPop.anim (ContractBoard.controller) and ShiftReceiptPop.anim
+  (ShiftReceipt.controller), copies of the RolePickerPop wobble, Animator Update Mode = UnscaledTime. The clips own Dim
+  alpha, Tickets / Receipt scale+rotation and the RankTag / Stamp thump.
+- Body font: Patrick Hand (Main Menu Assets/Fonts/PatrickHand-Regular.ttf, OFL, + PatrickHand SDF.asset, dynamic).
+  New sprites in Main Menu Assets/Sprites: Check, Cross, Tape, DotLeader, DashLine, ZigzagEdge (white, tint with Image colour).
+- Prefabs were built from the editor by one-off code, not RideUiPrefabBuilder; never run RideUiPrefabBuilder (it overwrites them).
+- Phase 2 (driving HUD redesign) not started. The old top-right level HUD (ContractPanel/LevelPanel, legacy Text) still
+  wraps "CAREFUL DRIVER  •  RANK N" onto two lines; fix that with the HUD redesign.
+
 ## Koshary Chef role (plan agreed with esra)
 - Lives in the city scene: one KosharyRole prefab (stand model scaled ~0.4, counter
   camera spot, queue spots, KosharyStandSystem, KosharyHUD) placed at the park edge by the

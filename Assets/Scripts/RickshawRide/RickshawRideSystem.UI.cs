@@ -112,16 +112,33 @@ public partial class RickshawRideSystem
             : "Your coins and skins are saved automatically.   Esc = resume";
         pausePanel.SetActive(false);
 
-        // contract HUD + contract panel
+        // contract HUD, contract picker (ContractBoard) and end-of-shift receipt (ShiftReceipt)
         ContractPanelView c = ui.contracts;
         levelHud = c.levelHud;
         levelHudText = c.levelHudText;
         levelHud.SetActive(level != null);
-        levelPanel = c.panel;
-        levelPanelTitle = c.title;
-        levelPanelBody = c.body;
-        levelButtonPrefab = c.buttonPrefab;
-        levelPanel.SetActive(false);
+        if (c.panel != null) c.panel.SetActive(false); // old full-screen panel, replaced by the board + receipt
+        if (c.board == null || c.receipt == null)
+        {
+            Debug.LogError("RickshawRideSystem: ContractPanel is missing its ContractBoard or ShiftReceipt. Disabling.");
+            return false;
+        }
+
+        board = c.board;
+        for (int i = 0; i < board.tickets.Length; i++)
+        {
+            int offerIndex = i;
+            board.tickets[i].button.onClick.AddListener(() => SelectOffer(offerIndex));
+        }
+        board.continueButton.onClick.AddListener(ContinueWithSelectedOffer);
+        board.gameObject.SetActive(false);
+
+        receipt = c.receipt;
+        receipt.nextShiftButton.onClick.AddListener(ReloadCity);
+        receipt.retryButton.onClick.AddListener(ReloadCity);
+        receipt.itemShopButton.onClick.AddListener(() => ReturnToMenu(true));
+        receipt.mainMenuButton.onClick.AddListener(() => ReturnToMenu(false));
+        receipt.gameObject.SetActive(false);
         return true;
     }
 

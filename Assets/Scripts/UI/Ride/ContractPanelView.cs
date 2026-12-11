@@ -2,8 +2,8 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Contract UI (ContractPanel prefab): the small level HUD (top right) and the full-screen panel used
-/// for choosing a contract and for CONTRACT COMPLETE / FAILED. Its buttons are copies of buttonPrefab.
+/// Contract UI (ContractPanel prefab): the small level HUD (top right), the "today's fares" contract picker
+/// (ContractBoard prefab) and the end-of-shift receipt (ShiftReceipt prefab).
 /// </summary>
 public class ContractPanelView : MonoBehaviour
 {
@@ -11,7 +11,11 @@ public class ContractPanelView : MonoBehaviour
     public GameObject levelHud;
     public Text levelHudText;
 
-    [Header("Full-screen contract panel")]
+    [Header("Contract picker + end screen")]
+    public ContractBoardView board;
+    public ShiftReceiptView receipt;
+
+    [Header("Old full-screen panel (no longer used, kept switched off)")]
     public GameObject panel;
     public Text title;
     public Text body;

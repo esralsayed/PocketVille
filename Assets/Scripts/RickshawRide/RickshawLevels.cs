@@ -64,7 +64,7 @@ public static class RickshawLevels
         standard.trafficSpeedMultiplier = 1f + Mathf.Min(0.3f, completed * 0.025f);
 
         int precisionCustomers = Mathf.Max(2, customers - 1);
-        Level precision = Make("Precision Contract", precisionCustomers,
+        Level precision = Make("Careful Driver", precisionCustomers,
             55f + precisionCustomers * 72f, Mathf.Max(3.5f, rating));
         precision.noCrashes = true;
         precision.noViolations = completed >= 1;

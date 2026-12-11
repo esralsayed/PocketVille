@@ -415,8 +415,15 @@ public partial class RickshawRideSystem : MonoBehaviour
     void Update()
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null || driver == null || levelPanelOpen)
+        if (kb == null || driver == null)
             return;
+        if (levelPanelOpen)
+        {
+            // on the contract board Esc goes back to the city without a shift; the receipt needs a button
+            if (boardOpen && kb.escapeKey.wasPressedThisFrame)
+                CloseContractBoard();
+            return;
+        }
 
         if (kb.escapeKey.wasPressedThisFrame)
             SetPaused(!paused);
