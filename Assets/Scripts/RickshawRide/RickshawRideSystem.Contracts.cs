@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -25,7 +26,7 @@ public partial class RickshawRideSystem
     float levelTimeLeft;
     TrafficLightSystem trafficLights;
     GameObject levelHud;
-    Text levelHudText;
+    TMP_Text levelHudText;
     ContractBoardView board;     // ContractBoard prefab: the three fare tickets
     ShiftReceiptView receipt;    // ShiftReceipt prefab: the end-of-shift screen
 
@@ -291,8 +292,9 @@ public partial class RickshawRideSystem
 
         float time = levelRunning ? levelTimeLeft : level.timeLimit;
         string timeColor = levelRunning && time <= 30f ? "#FF5555" : "#FFD54A";
-        string text = level.title.ToUpperInvariant() + "  •  RANK " + levelNumber + "\n" +
-            "<size=52><color=" + timeColor + ">" + FormatTime(time) + "</color></size>\n" +
+        // title + timer in the heading font (Alfa Slab), the rest in Patrick Hand; the text does not wrap
+        string text = "<font=\"" + HeadingFont + "\"><size=24>" + level.title.ToUpperInvariant() + "  -  RANK " + levelNumber + "</size>\n" +
+            "<size=50><color=" + timeColor + ">" + FormatTime(time) + "</color></size></font>\n" +
             "Customers " + RidesCompleted + " / " + level.customers;
         if (level.minAverageStars > 0f)
             text += "\n<size=24>Rating " + (RidesCompleted > 0 ? AverageStars.ToString("0.0") : "-") + "  (need " + level.minAverageStars.ToString("0.#") + ")</size>";

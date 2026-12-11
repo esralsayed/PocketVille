@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,7 +10,7 @@ public class ContractPanelView : MonoBehaviour
 {
     [Header("Level HUD (top right)")]
     public GameObject levelHud;
-    public Text levelHudText;
+    public TMP_Text levelHudText;
 
     [Header("Contract picker + end screen")]
     public ContractBoardView board;
