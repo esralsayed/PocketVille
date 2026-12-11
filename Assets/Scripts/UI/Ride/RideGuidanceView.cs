@@ -12,6 +12,9 @@ public class RideGuidanceView : MonoBehaviour
     [Header("Directions (top centre)")]
     public TMP_Text guidanceText;
 
+    [Header("Action prompt (bottom centre): P PICK UP / DROP OFF, Enter GET IN")]
+    public ActionPromptView actionPrompt;
+
     [Header("Low fuel warning")]
     public GameObject fuelWarningBox;
     public Image fuelWarningImage;

@@ -65,6 +65,8 @@ public partial class RickshawRideSystem
         if (g.headingFont != null)
             MaterialReferenceManager.AddFontAsset(g.headingFont);
         guidanceText = g.guidanceText;
+        actionPrompt = g.actionPrompt;
+        if (actionPrompt != null) actionPrompt.Hide();
         fuelWarnBox = g.fuelWarningBox;
         fuelWarnImage = g.fuelWarningImage;
         fuelWarnText = g.fuelWarningText;
@@ -145,18 +147,54 @@ public partial class RickshawRideSystem
         return true;
     }
 
+    /// <summary>Shows the one action that works right now, using the same checks as ToggleRide / HandleP.
+    /// GET OUT is left out on purpose: Enter always works while driving and the prompt would never go away.</summary>
+    void RefreshActionPrompt()
+    {
+        if (actionPrompt == null) return;
+        if (paused || levelPanelOpen)
+        {
+            actionPrompt.Hide();
+            return;
+        }
+
+        if (current == null)
+        {
+            float d;
+            RideVehicle v = NearestVehicle(driver.transform.position, out d);
+            if (v != null && d <= boardRange)
+                actionPrompt.Show(ActionPromptView.Kind.Enter, "GET IN", v.displayName.ToLower() + " nearby");
+            else
+                actionPrompt.Hide();
+            return;
+        }
+
+        // in range but still moving: show the prompt anyway, with a "stop first" line (P is refused while fast)
+        Vector3 vpos = current.Transform.position;
+        bool slow = VehicleSpeed(current) <= maxActionSpeed;
+        if (!hasPassenger && customer != null && FlatDistance(vpos, customer.transform.position) <= pickupRange)
+            actionPrompt.Show(ActionPromptView.Kind.P, "PICK UP", slow ? "customer waiting" : "stop first");
+        else if (hasPassenger && FlatDistance(vpos, destination) <= dropRange)
+            actionPrompt.Show(ActionPromptView.Kind.P, "DROP OFF", slow ? "drop-off here" : "stop first");
+        else
+            actionPrompt.Hide();
+    }
+
     void ToggleControls()
     {
         controlsHideAt = -1f;
         controlsPanel.SetActive(!controlsPanel.activeSelf);
     }
 
+    // bottom-centre prompt (P PICK UP / DROP OFF, Enter GET IN); replaces the old hint line under the directions
+    ActionPromptView actionPrompt;
+
     void RefreshUi()
     {
         if (guidanceText == null || driver == null) return;
 
         Vector3 from, target, forward;
-        string place, hint;
+        string place;
         string routeKey = RideNavigator.RideRouteKey;
         if (current == null)
         {
@@ -167,7 +205,6 @@ public partial class RickshawRideSystem
             target = nearest.Transform.position;
             forward = Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward;
             place = "the " + nearest.displayName.ToLower();
-            hint = "Press ENTER next to a vehicle to ride";
         }
         else if (!hasPassenger)
         {
@@ -177,13 +214,11 @@ public partial class RickshawRideSystem
             {
                 target = customer.transform.position;
                 place = "customer at " + customerLabel;
-                hint = "Stop close to the customer and press P to pick up";
             }
             else
             {
                 target = from;
                 place = "next customer";
-                hint = "A new customer is on the way...";
             }
         }
         else
@@ -191,8 +226,8 @@ public partial class RickshawRideSystem
             from = current.Transform.position;
             target = destination;
             forward = FlatForward(current.Transform);
-            place = "drop-off at " + destinationLabel;
-            hint = "Stop at the drop-off and press P   |   " + RideTimeText();
+            // the ride clock used to be on the hint line, which is now the bottom action prompt
+            place = "drop-off at " + destinationLabel + "   |   " + RideTimeText();
         }
 
         string line = (customer == null && current != null && !hasPassenger)
@@ -201,8 +236,8 @@ public partial class RickshawRideSystem
 
         guidanceText.text =
             "<font=\"" + HeadingFont + "\"><size=52><color=#FFD54A>" + line + "</color></size></font>\n" +
-            "<size=34>" + place + "</size>\n" +
-            "<size=30>" + hint + "</size>";
+            "<size=34>" + place + "</size>";
+        RefreshActionPrompt();
 
         // low-fuel warning (red, flashing) + directions to the nearest gas station
         bool lowFuel = IsLowOnFuel();
