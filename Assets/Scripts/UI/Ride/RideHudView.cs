@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,13 +9,13 @@ public class RideHudView : MonoBehaviour
     public HasalaView money;
 
     [Header("Fuel")]
-    public Text fuelText;
+    public TMP_Text fuelText;
     public Image fuelFill;
 
     [Header("Clock and speed")]
-    public Text worldClockText;
+    public TMP_Text worldClockText;
     public GameObject speedPanel;
-    public Text speedText;
+    public TMP_Text speedText;
 
     [Header("Buttons")]
     public Button menuButton;

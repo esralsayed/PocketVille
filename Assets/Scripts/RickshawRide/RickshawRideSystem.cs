@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -166,7 +167,7 @@ public partial class RickshawRideSystem : MonoBehaviour
     static bool controlsSeen; // reloading the city for a retry or the next level doesn't show them again
     float controlsHideAt = -1f;
     const float controlsShowTime = 3f;
-    Text fuelText, worldClockText, speedText;
+    TMP_Text fuelText, worldClockText, speedText;
     MoneyHUD sharedMoney;              // the city's one money display (tin 7asala), hidden under full-screen panels
     GameObject speedPanel;
     float shownSpeedKmh;
