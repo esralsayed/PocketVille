@@ -438,6 +438,8 @@ public partial class RickshawRideSystem : MonoBehaviour
             SetPaused(!paused);
         if (paused)
             return;
+        if (kb.gKey.wasPressedThisFrame && levelRunning)
+            ToggleGoals();
 
         TickLevel();
         if (levelPanelOpen)

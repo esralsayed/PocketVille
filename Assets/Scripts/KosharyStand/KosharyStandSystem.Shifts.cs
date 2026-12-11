@@ -108,6 +108,13 @@ public partial class KosharyStandSystem
             }
             if (hud.menuButton != null)
                 hud.menuButton.onClick.AddListener(() => { if (!paused && !ReceiptOpen) SetPaused(true); });
+            // GOALS (G) button + goals card (shared with the driver); replaces the old ShiftInfo box
+            if (hud.shiftGoals != null)
+            {
+                hud.shiftGoals.goalsButton.onClick.AddListener(ToggleGoals);
+                hud.shiftGoals.closeButton.onClick.AddListener(ToggleGoals);
+                hud.shiftGoals.gameObject.SetActive(false);
+            }
         }
         SetActive(hud != null ? hud.shiftInfo : null, false);
         SetActive(hud != null ? hud.shiftResult : null, false);
@@ -194,7 +201,8 @@ public partial class KosharyStandSystem
         shiftStartMoney = MoneyManager.Instance != null ? MoneyManager.Instance.CurrentMoney : 0;
 
         HideShiftBoard();
-        SetActive(hud != null ? hud.shiftInfo : null, true);
+        goalsOpen = true; // the goals card opens by itself at the start of every shift
+        SetActive(hud != null ? hud.shiftInfo : null, hud != null && hud.shiftGoals == null);
         ShowReplayButton(false); // the tutorial can only be replayed between shifts
         ClearCounter();
         nextCustomerAt = Time.time + 1f;
@@ -363,9 +371,37 @@ public partial class KosharyStandSystem
     // ---------- pause menu ----------
 
     /// <summary>Esc opens / closes the pause menu (also over the shift board, not over the receipt).</summary>
+    bool goalsOpen;
+
+    // G, the GOALS button or the card's X: fold / unfold the goals card
+    void ToggleGoals()
+    {
+        goalsOpen = !goalsOpen;
+    }
+
+    // Goals card: plates served, clock and mistakes, live. Tick = met, grey cross = not yet, red cross = broken.
+    void RefreshGoals(bool show)
+    {
+        ShiftGoalsView g = hud.shiftGoals;
+        if (g == null) return;
+        g.SetVisible(show, show && goalsOpen);
+        if (!show || !goalsOpen || shift == null) return;
+
+        g.subtitle.text = shift.title + "  \u00B7  " + KosharyLevels.RankTitle(ShiftsCompleted);
+        g.SetRow(0, "plates served", shiftServed + " of " + shift.customers,
+            shiftServed >= shift.customers ? ShiftGoalsView.State.Passed : ShiftGoalsView.State.Pending);
+        g.SetRow(1, "clock", KosharyLevels.FormatTime(shiftTimeLeft) + " left", ShiftGoalsView.State.Passed);
+        string allowed = shift.maxMistakes == 0 ? (shiftMistakes == 0 ? "none allowed" : shiftMistakes + " (none allowed)")
+            : shiftMistakes + " of " + shift.maxMistakes + " allowed";
+        g.SetRow(2, "mistakes", allowed, shiftMistakes <= shift.maxMistakes ? ShiftGoalsView.State.Passed : ShiftGoalsView.State.Broken);
+        g.HideRowsFrom(3);
+    }
+
     void UpdatePauseKey()
     {
         Keyboard kb = Keyboard.current;
+        if (kb != null && kb.gKey.wasPressedThisFrame && shiftRunning && !paused && !ReceiptOpen)
+            ToggleGoals();
         if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
         if (paused) SetPaused(false);
         else if (!ReceiptOpen) SetPaused(true);
@@ -410,6 +446,7 @@ public partial class KosharyStandSystem
             if (hud.shiftTimerText.gameObject.activeSelf != timer) hud.shiftTimerText.gameObject.SetActive(timer);
             if (timer) hud.shiftTimerText.text = KosharyLevels.FormatTime(shiftTimeLeft);
         }
+        RefreshGoals(show && shiftRunning && !paused);
         string time = DayNightSystem.Instance != null ? DayNightSystem.Instance.FormattedTime : "DAY 1";
         if (hud.dayClockText.text != time) hud.dayClockText.text = time;
     }

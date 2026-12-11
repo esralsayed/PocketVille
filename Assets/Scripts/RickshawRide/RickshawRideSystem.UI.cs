@@ -124,6 +124,13 @@ public partial class RickshawRideSystem
         levelHud.SetActive(false); // old top-right card, replaced by the shift timer under the money tin
         shiftTimerText = c.shiftTimer;
         if (shiftTimerText != null) shiftTimerText.gameObject.SetActive(false);
+        shiftGoals = c.goals;
+        if (shiftGoals != null)
+        {
+            shiftGoals.goalsButton.onClick.AddListener(ToggleGoals);
+            shiftGoals.closeButton.onClick.AddListener(ToggleGoals);
+            shiftGoals.gameObject.SetActive(false);
+        }
         if (c.panel != null) c.panel.SetActive(false); // old full-screen panel, replaced by the board + receipt
         if (c.board == null || c.receipt == null)
         {

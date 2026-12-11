@@ -49,6 +49,8 @@ public class KosharyHudView : MonoBehaviour
     public GameObject shiftInfo;
     [Tooltip("Parts/ShiftTimer instance under the money tin (shared with the driver).")]
     public TMP_Text shiftTimerText;
+    [Tooltip("Parts/ShiftGoals instance: GOALS (G) button + goals card (shared with the driver). Replaces ShiftInfo.")]
+    public ShiftGoalsView shiftGoals;
     public TMP_Text shiftTitleLabel;
     public TMP_Text shiftTimerLabel;
     public TMP_Text shiftProgressLabel;

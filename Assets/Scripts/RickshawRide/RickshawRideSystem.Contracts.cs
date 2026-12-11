@@ -28,6 +28,8 @@ public partial class RickshawRideSystem
     GameObject levelHud;
     TMP_Text levelHudText;
     TMP_Text shiftTimerText; // red timer under the money tin (Parts/ShiftTimer)
+    ShiftGoalsView shiftGoals; // GOALS (G) button + goals card (Parts/ShiftGoals)
+    bool goalsOpen;            // card unfolded; opens by itself at the start of every shift
     ContractBoardView board;     // ContractBoard prefab: the three fare tickets
     ShiftReceiptView receipt;    // ShiftReceipt prefab: the end-of-shift screen
 
@@ -163,6 +165,7 @@ public partial class RickshawRideSystem
             cityTraffic.SetDifficulty(level.trafficSpeedMultiplier);
 
         levelRunning = true;
+        goalsOpen = true;
         levelPanelOpen = false;
         boardOpen = false;
         board.HideAnimated();
@@ -295,6 +298,7 @@ public partial class RickshawRideSystem
             if (shiftTimerText.gameObject.activeSelf != show) shiftTimerText.gameObject.SetActive(show);
             if (show) shiftTimerText.text = FormatTime(levelTimeLeft);
         }
+        RefreshGoals();
         if (level == null || levelHudText == null) return;
 
         float time = levelRunning ? levelTimeLeft : level.timeLimit;
@@ -306,6 +310,39 @@ public partial class RickshawRideSystem
         if (level.minAverageStars > 0f)
             text += "\n<size=24>Rating " + (RidesCompleted > 0 ? AverageStars.ToString("0.0") : "-") + "  (need " + level.minAverageStars.ToString("0.#") + ")</size>";
         levelHudText.text = text;
+    }
+
+    // G, the GOALS button or the card's X: fold / unfold the goals card
+    void ToggleGoals()
+    {
+        goalsOpen = !goalsOpen;
+        RefreshGoals();
+    }
+
+    // The goals card lists only this contract's pass rules, live: tick = met, grey cross = not yet, red cross = broken.
+    void RefreshGoals()
+    {
+        if (shiftGoals == null) return;
+        bool show = level != null && levelRunning && !levelPanelOpen && !paused;
+        shiftGoals.SetVisible(show, show && goalsOpen);
+        if (!show || !goalsOpen) return;
+
+        shiftGoals.subtitle.text = level.title + "  \u00B7  rank " + levelNumber;
+        int row = 0;
+        shiftGoals.SetRow(row++, "customers", RidesCompleted + " of " + level.customers,
+            RidesCompleted >= level.customers ? ShiftGoalsView.State.Passed : ShiftGoalsView.State.Pending);
+        shiftGoals.SetRow(row++, "clock", FormatTime(levelTimeLeft) + " left", ShiftGoalsView.State.Passed);
+        if (level.minAverageStars > 0f)
+            shiftGoals.SetRow(row++, "stars", (RidesCompleted > 0 ? AverageStars.ToString("0.0") : "-") + " (need " + level.minAverageStars.ToString("0.#") + ")",
+                RidesCompleted == 0 ? ShiftGoalsView.State.Pending
+                : AverageStars >= level.minAverageStars ? ShiftGoalsView.State.Passed : ShiftGoalsView.State.Broken);
+        if (level.noCrashes)
+            shiftGoals.SetRow(row++, "no crashes", contractCrashes == 0 ? "none yet" : contractCrashes + (contractCrashes == 1 ? " crash" : " crashes"),
+                contractCrashes == 0 ? ShiftGoalsView.State.Passed : ShiftGoalsView.State.Broken);
+        if (level.noViolations)
+            shiftGoals.SetRow(row++, "no fines", contractViolations == 0 ? "none yet" : contractViolations + (contractViolations == 1 ? " fine" : " fines"),
+                contractViolations == 0 ? ShiftGoalsView.State.Passed : ShiftGoalsView.State.Broken);
+        shiftGoals.HideRowsFrom(row);
     }
 
     [Header("Pause menu")]
