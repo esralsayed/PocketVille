@@ -401,10 +401,17 @@ public partial class RickshawRideSystem : MonoBehaviour
         GameObject camObj = new GameObject("RideCamera");
         camObj.transform.SetParent(transform, false);
         rideCamera = camObj.AddComponent<Camera>();
-        rideCamera.depth = 1000f; // draws above existing cameras; the existing ones are not touched
+        rideCamera.depth = 1000f; // draws above any other camera
         rideCamera.fieldOfView = 60f;
         rideCamera.nearClipPlane = 0.3f;
         rideCamera.farClipPlane = 1500f;
+        // Only one camera may draw the screen: URP draws the overlay UI (money tin, fuel gauge, music bar)
+        // with the scene's Main Camera, and this camera painted over it. Cameras that render into a
+        // texture (minimap, previews) keep running. Runtime only, nothing is saved.
+        foreach (Camera other in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            if (other != rideCamera && other.enabled && other.targetTexture == null)
+                other.enabled = false;
+        camObj.tag = "MainCamera"; // Camera.main (traffic / crowd checks) = the camera that follows the player
     }
 
     // ---------- per frame ----------
