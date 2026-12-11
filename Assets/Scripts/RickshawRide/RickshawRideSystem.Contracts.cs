@@ -313,6 +313,8 @@ public partial class RickshawRideSystem
     {
         paused = value;
         if (pausePanel != null) pausePanel.SetActive(value);
+        // the overlay money tin would stay bright on top of the pause dim
+        if (sharedMoney != null) sharedMoney.SetHidden(value || levelPanelOpen);
         Time.timeScale = value ? 0f : 1f;
         AudioListener.pause = value;
         if (value)
