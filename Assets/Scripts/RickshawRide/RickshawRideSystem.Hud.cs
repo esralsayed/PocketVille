@@ -17,6 +17,10 @@ public partial class RickshawRideSystem
             worldClockText.text = DayNightSystem.Instance != null ? DayNightSystem.Instance.FormattedTime : "DAY 1";
         UpdateSpeedometer();
 
+        // the top-left fuel box (RideHUD/FuelReadoutPanel) is switched off: fuel is shown once, by the
+        // gauge under the minimap. Skip it while it is hidden; this code never switches it back on.
+        if (fuelText == null || fuelFill == null || !fuelText.gameObject.activeInHierarchy) return;
+
         TukTukFuelSystem f = null;
         if (current != null)
         {
