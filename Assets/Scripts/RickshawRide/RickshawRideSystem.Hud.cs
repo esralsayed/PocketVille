@@ -16,8 +16,9 @@ public partial class RickshawRideSystem
 
         int money = MoneyManager.Instance != null ? MoneyManager.Instance.CurrentMoney : 0;
         bool showingDeduction = coinDeductionStarted >= 0f;
-        // money went up (a fare, a bonus): drop a coin into the tin. The first frame only fills the label.
-        if (shownMoney >= 0 && money > shownMoney) hasala.PlayCoinDrop();
+        // money went up (a fare, a bonus): coins pop in mid-screen with "+N", then fly into the tin.
+        // The first frame only fills the label.
+        if (shownMoney >= 0 && money > shownMoney) hasala.PlayEarn(money - shownMoney);
         shownMoney = money;
         hasala.SetAmount(money, showingDeduction);
         UpdateCoinDeductionAnimation();

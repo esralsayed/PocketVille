@@ -136,9 +136,13 @@ Other scenes are pack demos; ignore them.
   (CoinDrop.anim: a coin drops into the slot, tin squashes) and Rattle (Rattle.anim: tin shakes, holed coin pops out).
   Both clips key every animated property back to rest, so one can interrupt the other.
 - The slot is only ~30 px below the top of the screen: coins must not fly high in the clips or they leave the screen.
+- Earning: HasalaView.PlayEarn(amount) moves MoneyHasala/EarnPop (inactive holder with EarnCoin1..5 = Coin prefab
+  copies + EarnText "+N") to just above the screen centre; 3-5 different coins (by amount) pop in, hold ~0.5 s,
+  then fly in a curve into the slot one by one (CoinDrop bounce per coin, label counts up). Coded tween on
+  unscaled time; OnDisable hides it. Test tip: Time.captureDeltaTime = 0.12 makes frames step 0.12 s.
 - Driver HUD: RideHUD.prefab has a MoneyHasala instance (last child, so it sits over the fuel panel's top edge).
   The old CoinsPanel is kept switched off, unused. RideHudView.money -> HasalaView. RickshawRideSystem.Hud.cs plays
-  CoinDrop when money goes up and ShowCoinDeduction (radar / red-light fines) plays Rattle + the "-N" float.
+  PlayEarn(difference) when money goes up and ShowCoinDeduction (radar / red-light fines) plays Rattle + the "-N" float.
 - The chef role still uses the gold MoneyHUD box (unchanged).
 - Testing note: with the editor unfocused Play mode can run at ~1 fps, so 1 s effects finish in a single frame;
   freeze the Animator (speed 0 + Animator.Update) to look at a frame.
