@@ -128,6 +128,9 @@ Other scenes are pack demos; ignore them.
   Coin_BrassPyramids / Coin_SilverMinarets (256 px) and Hasala.png (the tin, 256x176, coin slot at x 50%, 18% from top).
   Coins say "جمهورية بوكيتفيل" / "قروش". Made by _generator/money_sprites.py (PIL + arabic_reshaper; Amiri Bold because
   Aref Ruqaa has no joined letter forms for PIL). Run it with OPENBLAS_NUM_THREADS=1 on esra's PC (low memory).
+- Coin.prefab layout: root (CoinView + CanvasGroup; its old Image is switched off, a parent Image would draw over
+  its children) / Shadow (soft blurred sprite CoinShadowSoft, or CoinShadowSoftRing for Holed25, black 35%, 10%
+  bigger, offset 3,-5 so the coin floats) / Face (the coin). Fade a whole coin with its CanvasGroup alpha.
 - Prefabs in Assets/Prefabs/UI/Money: Coin.prefab (CoinView: pick Type in the Inspector, sprite follows) and
   MoneyHasala.prefab (HasalaView: tin, slotCoin, amountText on the gold label (Alfa Slab One, ink colour, red during a
   fine), deductionText (red "-N"), animator). Children: Body (pivot bottom, animated) / Tin, Amount, SlotMask
@@ -135,6 +138,7 @@ Other scenes are pack demos; ignore them.
 - Animator Assets/Animations/Money/MoneyHasala.controller (UnscaledTime, write defaults off): triggers CoinDrop
   (CoinDrop.anim: a coin drops into the slot, tin squashes) and Rattle (Rattle.anim: tin shakes, holed coin pops out).
   Both clips key every animated property back to rest, so one can interrupt the other.
+  Idle plays Rest.anim (one pose: pop coin hidden, tin straight) so a long frame never leaves a coin stuck on screen.
 - The slot is only ~30 px below the top of the screen: coins must not fly high in the clips or they leave the screen.
 - Earning: HasalaView.PlayEarn(amount) moves MoneyHasala/EarnPop (inactive holder with EarnCoin1..5 = Coin prefab
   copies + EarnText "+N") to just above the screen centre; 3-5 different coins (by amount) pop in, hold ~0.5 s,

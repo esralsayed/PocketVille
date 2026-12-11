@@ -195,4 +195,19 @@ d.ellipse((X0 + 40, TOP - RY + 15, X1 - 40, TOP + RY - 13), fill=LID)
 d.arc((X0, TOP - RY, X1, TOP + RY), 0, 180, fill=hexc("8E979E"), width=4)
 d.rounded_rectangle((256 - 70, TOP - 8, 256 + 70, TOP + 8), radius=8, fill=hexc("2A2724"))   # coin slot
 tin.resize((256, 176), Image.LANCZOS).save(os.path.join(OUT, "Hasala.png"))
+
+# ---------- soft coin shadows (white, tinted black in Unity) ----------
+# The Shadow image is 10% bigger than the coin, so the hole radius is scaled by 1/1.1 to line up.
+def soft_shadow(hole):
+    im = Image.new("L", (S, S), 0); d = ImageDraw.Draw(im)
+    r = S * 0.40
+    d.ellipse((c - r, c - r, c + r, c + r), fill=255)
+    if hole:
+        h = S * 0.92 * 0.29 / 2 / 1.1
+        d.ellipse((c - h, c - h, c + h, c + h), fill=0)
+    a = im.filter(ImageFilter.GaussianBlur(S * 0.035))
+    out = Image.new("RGBA", (S, S), (255, 255, 255, 0)); out.putalpha(a)
+    return out
+save(soft_shadow(False), "CoinShadowSoft", (256, 256))
+save(soft_shadow(True), "CoinShadowSoftRing", (256, 256))
 print("ok")
