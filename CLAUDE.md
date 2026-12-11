@@ -8,7 +8,21 @@ Design doc: PocketVille_GDD.docx at the project root.
 Unity project root (esra's PC): D:/uni stuff/semester 9/vgd/pocketville
 Claude reaches the editor through the MCP for Unity connection (unityMCP tools).
 A copy of this file is kept in the claude.ai project files at pocketville-work/CLAUDE.md;
-keep both copies the same when you change one.
+keep both copies the same when you change one. Every thread reads this file first: put decisions
+that all threads need here (short), so nobody has to re-read old chats.
+
+## Key decisions (read first)
+- Plan first: say where the change lives + numbered steps, then wait for esra's "go". Work one item per step,
+  smallest change, check it in Play mode before the next.
+- Reuse before creating: use the existing prefabs (nested instances + overrides) and only change wording per role.
+  Both roles share the contract picker / receipt (Assets/Prefabs/UI/Ride/ContractBoard + ShiftReceipt).
+- UI look ("newspaper / paper" style): Patrick Hand for body text, Alfa Slab One for headings/labels,
+  SedgwickAve for big hand-written titles, buttons = PaperButton prefabs (Main Menu Assets/Prefabs/Buttons).
+  UI is built as prefabs in the editor, never in code.
+- Money: one display for all roles = the coin tin "7asala" (MoneyHasala + Coin prefabs, Assets/Prefabs/UI/Money)
+  in GameplayHUD; MoneyManager is the only balance.
+- Art: new sprites/textures go in Assets/Arts. Don't touch third-party packs.
+- Don't commit or overwrite esra's uncommitted work; only commit when asked.
 
 ## Working rules
 - Explain where a change lives and the step-by-step plan first. Do not edit code,
@@ -183,8 +197,15 @@ Other scenes are pack demos; ignore them.
   KosharyIngredient.glow = a hidden copy under KosharyRole/TutorialGlows using
   Assets/Arts/Materials/Koshary/TutorialGlow.mat (pulsed with a MaterialPropertyBlock), and
   KosharyRole/TutorialArrow (mesh Assets/Arts/Models/Koshary stand/TutorialArrow.asset).
-- Shifts (KosharyStandSystem.Shifts.cs + KosharyLevels.cs, level design part 1): after the tutorial a
-  ShiftPicker shows 3 offers from KosharyLevels.GenerateOffers(kosharyLevelsCompleted): Standard,
+- Shift screens = the DRIVER's prefabs: KosharyHUD has nested instances of Ride/ContractBoard (KosharyHudView.shiftBoard)
+  and Ride/ShiftReceipt (shiftReceipt). Chef wording is set as instance overrides (title "today's shifts", tickets
+  STANDARD "day shift" / RUSH HOUR "busy" / PERFECT "no mistakes", rows mistakes + bonus, Arabic fare names off) and in
+  KosharyStandSystem.Shifts.cs (FillTicket, ShowReceipt: rows served / clock / mistakes, failed rule red). Ticket ->
+  SelectShiftOffer, CONTINUE -> StartShift; NEXT SHIFT / RETRY reopen the board in place; ITEM SHOP hidden for the chef.
+  Esc over the board opens the pause menu (Resume = back to the board). The money tin is hidden while board/receipt
+  are up. The old ShiftPicker / ShiftResult panels are switched off, kept, unused.
+- Shifts (KosharyStandSystem.Shifts.cs + KosharyLevels.cs, level design part 1): after the tutorial the
+  board shows 3 offers from KosharyLevels.GenerateOffers(kosharyLevelsCompleted): Standard,
   Rush Hour (more customers, more pay), Perfect Service (no wrong orders, big bonus). Customers only
   come while a shift runs. Serve N plates before the timer ends (every plate counts as served; a wrong
   one pays nothing and is a mistake), with at most maxMistakes mistakes (wrong plates + walk-outs): bonus + kosharyLevelsCompleted+1 (rank titles in KosharyLevels.RankTitle). Fail / leave /

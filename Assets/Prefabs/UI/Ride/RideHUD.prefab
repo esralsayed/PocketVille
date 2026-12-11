@@ -1196,7 +1196,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 24, y: -286}
+  m_AnchoredPosition: {x: 24, y: -108}
   m_SizeDelta: {x: 330, y: 60}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &7314802364472723365
@@ -1324,7 +1324,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -1548,6 +1548,14 @@ PrefabInstance:
       propertyPath: m_fontSizeBase
       value: 26
       objectReference: {fileID: 0}
+    - target: {fileID: 2412469904610473238, guid: abe37d5d58c929e47b33ba3865559baa, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4280755230
+      objectReference: {fileID: 0}
+    - target: {fileID: 2412469904610473238, guid: abe37d5d58c929e47b33ba3865559baa, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 4839437625757406502, guid: abe37d5d58c929e47b33ba3865559baa, type: 3}
       propertyPath: m_Name
       value: MENU (Esc) PaperButton
@@ -1626,7 +1634,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8013873078725061488, guid: abe37d5d58c929e47b33ba3865559baa, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -212
+      value: -34
       objectReference: {fileID: 0}
     - target: {fileID: 8013873078725061488, guid: abe37d5d58c929e47b33ba3865559baa, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

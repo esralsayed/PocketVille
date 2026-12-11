@@ -52,14 +52,19 @@ public class KosharyHudView : MonoBehaviour
     public TMP_Text shiftProgressLabel;
     public TMP_Text shiftRankLabel;
 
-    [Header("Shift picker (centre): the 3 shift offers, same order as KosharyLevels.GenerateOffers")]
+    [Header("Shared shift screens: copies of the driver's ContractBoard / ShiftReceipt prefabs (Assets/Prefabs/UI/Ride), chef wording")]
+    [Tooltip("Shift picker: the 3 tickets are Standard, Rush Hour, Perfect Service (KosharyLevels.GenerateOffers order).")]
+    public ContractBoardView shiftBoard;
+    public ShiftReceiptView shiftReceipt;
+
+    [Header("OLD shift picker (switched off, replaced by shiftBoard)")]
     public GameObject shiftPicker;
     public TMP_Text pickerRankLabel;
     public UnityEngine.UI.Button[] offerButtons;
     public TMP_Text[] offerTitles;
     public TMP_Text[] offerRules;
 
-    [Header("Shift result (centre): shift complete / failed")]
+    [Header("OLD shift result (switched off, replaced by shiftReceipt)")]
     public GameObject shiftResult;
     public TMP_Text shiftResultTitle;
     public TMP_Text shiftResultBody;

@@ -412,6 +412,11 @@ public partial class RickshawRideSystem : MonoBehaviour
             if (other != rideCamera && other.enabled && other.targetTexture == null)
                 other.enabled = false;
         camObj.tag = "MainCamera"; // Camera.main (traffic / crowd checks) = the camera that follows the player
+
+    // Move the "ears" to the ride camera so 3D sounds follow the player
+    foreach (AudioListener l in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+        l.enabled = false;
+    camObj.AddComponent<AudioListener>();
     }
 
     // ---------- per frame ----------

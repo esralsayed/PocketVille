@@ -355,6 +355,18 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.x
       value: -76
       objectReference: {fileID: 0}
+    - target: {fileID: 3797727866632076607, guid: b51b508447aa82845986dd938951c1ed, type: 3}
+      propertyPath: m_fontSize
+      value: 26
+      objectReference: {fileID: 0}
+    - target: {fileID: 3797727866632076607, guid: b51b508447aa82845986dd938951c1ed, type: 3}
+      propertyPath: m_fontColor32.rgba
+      value: 4279769886
+      objectReference: {fileID: 0}
+    - target: {fileID: 3797727866632076607, guid: b51b508447aa82845986dd938951c1ed, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
+      objectReference: {fileID: 0}
     - target: {fileID: 4377935068247423226, guid: b51b508447aa82845986dd938951c1ed, type: 3}
       propertyPath: m_Pivot.x
       value: 1
@@ -417,11 +429,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4377935068247423226, guid: b51b508447aa82845986dd938951c1ed, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -20
+      value: -61
       objectReference: {fileID: 0}
     - target: {fileID: 4377935068247423226, guid: b51b508447aa82845986dd938951c1ed, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -12
+      value: -45
       objectReference: {fileID: 0}
     - target: {fileID: 4377935068247423226, guid: b51b508447aa82845986dd938951c1ed, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x

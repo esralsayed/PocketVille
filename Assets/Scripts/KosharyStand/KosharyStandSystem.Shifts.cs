@@ -11,6 +11,8 @@ using UnityEngine.SceneManagement;
 ///  - Time runs out, or more mistakes (wrong plates + customers who walked out) than allowed: shift failed, and the money goes back to
 ///    what it was when the shift started (like a failed driver contract).
 /// Esc opens the pause menu. All panels are in the KosharyHUD prefab; this file only fills them in.
+/// The picker and the end screen are the driver's ContractBoard / ShiftReceipt prefabs (nested in KosharyHUD,
+/// chef wording set as overrides there and in the texts below), so both roles share one look.
 /// </summary>
 public partial class KosharyStandSystem
 {
@@ -27,15 +29,20 @@ public partial class KosharyStandSystem
     bool paused;
     float shiftTimeLeft;
     int shiftServed, shiftMistakes, shiftWalkouts, shiftEarned, shiftStartMoney;
+    int selectedShift = -1;   // ticket picked on the board, -1 = none yet
+    MoneyHUD sharedMoney;     // the money tin (GameplayHUD), hidden while the board / receipt is up
+
+    ContractBoardView Board { get { return hud != null ? hud.shiftBoard : null; } }
+    ShiftReceiptView Receipt { get { return hud != null ? hud.shiftReceipt : null; } }
+    bool BoardOpen { get { return Board != null && Board.gameObject.activeSelf; } }
+    bool ReceiptOpen { get { return Receipt != null && Receipt.gameObject.activeSelf; } }
 
     /// <summary>True while the shift picker or the result panel is open (the stand is not usable).</summary>
     bool ShiftPanelOpen
     {
         get
         {
-            return hud != null &&
-                ((hud.shiftPicker != null && hud.shiftPicker.activeSelf) ||
-                 (hud.shiftResult != null && hud.shiftResult.activeSelf));
+            return BoardOpen || ReceiptOpen;
         }
     }
 
@@ -65,16 +72,28 @@ public partial class KosharyStandSystem
     /// <summary>Called from Start, after the tutorial check.</summary>
     void StartShifts()
     {
+        sharedMoney = FindAnyObjectByType<MoneyHUD>();
+        if (Board == null || Receipt == null)
+            Debug.LogError("KosharyStandSystem: KosharyHUD is missing its ContractBoard (shiftBoard) or ShiftReceipt (shiftReceipt).");
+        if (Board != null)
+        {
+            for (int i = 0; i < Board.tickets.Length; i++)
+            {
+                int index = i; // copy for the click handler
+                if (Board.tickets[i] != null) Board.tickets[i].button.onClick.AddListener(() => SelectShiftOffer(index));
+            }
+            Board.continueButton.onClick.AddListener(ContinueWithSelectedShift);
+            Board.gameObject.SetActive(false);
+        }
+        if (Receipt != null)
+        {
+            Receipt.nextShiftButton.onClick.AddListener(OpenShiftPicker);
+            Receipt.retryButton.onClick.AddListener(OpenShiftPicker);
+            Receipt.mainMenuButton.onClick.AddListener(ReturnToMenu);
+            Receipt.gameObject.SetActive(false);
+        }
         if (hud != null)
         {
-            if (hud.offerButtons != null)
-                for (int i = 0; i < hud.offerButtons.Length; i++)
-                {
-                    int index = i; // copy for the click handler
-                    if (hud.offerButtons[i] != null) hud.offerButtons[i].onClick.AddListener(() => StartShift(index));
-                }
-            if (hud.shiftResultNextButton != null) hud.shiftResultNextButton.onClick.AddListener(OpenShiftPicker);
-            if (hud.shiftResultMenuButton != null) hud.shiftResultMenuButton.onClick.AddListener(ReturnToMenu);
             if (hud.resumeButton != null) hud.resumeButton.onClick.AddListener(() => SetPaused(false));
             if (hud.leaveShiftButton != null) hud.leaveShiftButton.onClick.AddListener(LeaveShift);
             if (hud.pauseMenuButton != null) hud.pauseMenuButton.onClick.AddListener(ReturnToMenu);
@@ -90,27 +109,65 @@ public partial class KosharyStandSystem
 
     // ---------- picker ----------
 
+    // The shift board: three tickets over the live stand. Clicking a ticket selects it; CONTINUE starts that shift.
+    // Esc opens the pause menu on top (the chef has nothing to do without a shift); Resume shows the board again.
     void OpenShiftPicker()
     {
-        SetActive(hud != null ? hud.shiftResult : null, false);
+        if (Receipt != null) Receipt.gameObject.SetActive(false);
         SetActive(hud != null ? hud.shiftInfo : null, false);
+        SetActive(hud != null ? hud.orderTicket : null, false);
         ShowReplayButton(true);
         ShowHint("");
 
         shiftOffers = KosharyLevels.GenerateOffers(ShiftsCompleted);
-        if (hud == null) return;
+        if (Board == null) return;
 
-        if (hud.pickerRankLabel != null)
-            hud.pickerRankLabel.text = "Chef rank: " + KosharyLevels.RankTitle(ShiftsCompleted) +
-                "   -   shifts completed: " + ShiftsCompleted;
-        for (int i = 0; i < shiftOffers.Length; i++)
-        {
-            if (hud.offerTitles != null && i < hud.offerTitles.Length && hud.offerTitles[i] != null)
-                hud.offerTitles[i].text = shiftOffers[i].title;
-            if (hud.offerRules != null && i < hud.offerRules.Length && hud.offerRules[i] != null)
-                hud.offerRules[i].text = shiftOffers[i].Rules();
-        }
-        SetActive(hud.shiftPicker, true);
+        selectedShift = -1;
+        Board.rankText.text = "RANK " + (ShiftsCompleted + 1);
+        for (int i = 0; i < Board.tickets.Length && i < shiftOffers.Length; i++)
+            FillTicket(Board.tickets[i], shiftOffers[i]);
+        Board.Select(-1);
+        Board.selectedName.text = "";
+        Board.continueButton.interactable = false;
+        SetMoneyHidden(true);
+        Board.Show();
+    }
+
+    void FillTicket(ContractTicketView ticket, KosharyLevels.Shift offer)
+    {
+        ticket.title.text = offer.title;
+        ticket.customers.text = offer.customers.ToString();
+        ticket.clock.text = KosharyLevels.FormatTime(offer.timeLimit);
+        ticket.rating.text = offer.maxMistakes == 0 ? "none" : offer.maxMistakes + " allowed"; // "mistakes" row
+        ticket.rules.text = "+" + offer.bonus; // "bonus" row
+        ticket.pays.text = "plates \u00D7" + offer.payMultiplier.ToString("0.00");
+    }
+
+    void SelectShiftOffer(int offerIndex)
+    {
+        if (!BoardOpen || shiftOffers == null) return;
+        selectedShift = Mathf.Clamp(offerIndex, 0, shiftOffers.Length - 1);
+        Board.Select(selectedShift);
+        Board.selectedName.text = shiftOffers[selectedShift].title;
+        Board.continueButton.interactable = true;
+    }
+
+    void ContinueWithSelectedShift()
+    {
+        if (!BoardOpen || selectedShift < 0) return;
+        StartShift(selectedShift);
+    }
+
+    /// <summary>Board away (fade), money tin back. Also used when the tutorial is replayed from the board.</summary>
+    void HideShiftBoard()
+    {
+        if (BoardOpen) Board.HideAnimated();
+        SetMoneyHidden(false);
+    }
+
+    void SetMoneyHidden(bool hidden)
+    {
+        if (sharedMoney != null) sharedMoney.SetHidden(hidden);
     }
 
     void StartShift(int offerIndex)
@@ -125,7 +182,7 @@ public partial class KosharyStandSystem
         shiftEarned = 0;
         shiftStartMoney = MoneyManager.Instance != null ? MoneyManager.Instance.CurrentMoney : 0;
 
-        SetActive(hud != null ? hud.shiftPicker : null, false);
+        HideShiftBoard();
         SetActive(hud != null ? hud.shiftInfo : null, true);
         ShowReplayButton(false); // the tutorial can only be replayed between shifts
         ClearCounter();
@@ -144,7 +201,7 @@ public partial class KosharyStandSystem
         if (shiftTimeLeft <= 0f)
         {
             shiftTimeLeft = 0f;
-            FailShift("Time's up! You served " + shiftServed + " of " + shift.customers + " customers.");
+            FailShift(ShiftRule.Time, "Time's up! You served " + shiftServed + " of " + shift.customers + " customers.");
             return;
         }
         RefreshShiftInfo();
@@ -183,7 +240,7 @@ public partial class KosharyStandSystem
     {
         if (!shiftRunning) return;
         if (shiftMistakes > shift.maxMistakes)
-            FailShift(shift.maxMistakes == 0
+            FailShift(ShiftRule.Mistakes, shift.maxMistakes == 0
                 ? "A mistake! This shift allows no wrong orders and no customers walking out."
                 : "Too many mistakes (" + MistakeSummary() + ").");
         else if (shiftServed >= shift.customers)
@@ -208,6 +265,8 @@ public partial class KosharyStandSystem
 
     // ---------- end of a shift ----------
 
+    enum ShiftRule { None, Time, Mistakes } // which rule ended a shift, so the receipt can mark that row
+
     void FinishShift()
     {
         shiftRunning = false;
@@ -220,37 +279,52 @@ public partial class KosharyStandSystem
 
         SendCustomerAway();
         ClearCounter();
-        string body = "Served " + shiftServed + " customers" + (shiftMistakes > 0 ? " (" + MistakeSummary() + ")" : "") + " with " + Mathf.CeilToInt(shiftTimeLeft) + " s left\n" +
-            "Earned " + shiftEarned + " (bonus " + shift.bonus + ")\n" +
-            (newRank != oldRank ? "New rank: " + newRank + "!" : "Rank: " + newRank + "  (" + ShiftsCompleted + (ShiftsCompleted == 1 ? " shift)" : " shifts)"));
-        ShowShiftResult("SHIFT COMPLETE", body, "NEXT SHIFT");
+        string note = "Earned " + shiftEarned + "  \u00B7  " +
+            (newRank != oldRank ? "New rank: " + newRank + "!" : "Rank: " + newRank);
+        ShowReceipt(true, ShiftRule.None, note);
         Debug.Log("Koshary: shift complete, earned " + shiftEarned);
     }
 
-    void FailShift(string reason)
+    void FailShift(ShiftRule rule, string reason)
     {
         shiftRunning = false;
         RestoreShiftStartMoney();
         SendCustomerAway();
         ClearCounter();
-        ShowShiftResult("SHIFT FAILED", reason + "\nMoney from this shift is taken back.", "TRY AGAIN");
+        ShowReceipt(false, rule, reason);
         Debug.Log("Koshary: shift failed: " + reason);
     }
 
-    void ShowShiftResult(string title, string body, string nextLabel)
+    // The end-of-shift receipt (shared with the driver): served / clock / mistakes rows, the failed one marked red.
+    void ShowReceipt(bool done, ShiftRule failedRule, string note)
     {
         SetActive(hud != null ? hud.shiftInfo : null, false);
+        SetActive(hud != null ? hud.orderTicket : null, false);
         ShowResult("", Color.white);
         ShowHint("");
-        if (hud == null) return;
-        if (hud.shiftResultTitle != null) hud.shiftResultTitle.text = title;
-        if (hud.shiftResultBody != null) hud.shiftResultBody.text = body;
-        if (hud.shiftResultNextButton != null)
-        {
-            TMPro.TMP_Text label = hud.shiftResultNextButton.GetComponentInChildren<TMPro.TMP_Text>();
-            if (label != null) label.text = nextLabel;
-        }
-        SetActive(hud.shiftResult, true);
+        ShiftReceiptView r = Receipt;
+        if (r == null) return;
+
+        r.title.text = done ? "SHIFT DONE!" : "SHIFT FAILED";
+        r.subtitle.text = shift.title + "  \u00B7  " + KosharyLevels.RankTitle(ShiftsCompleted);
+        bool timeUp = failedRule == ShiftRule.Time;
+        r.SetRow(0, "served", shiftServed + " / " + shift.customers, shiftServed >= shift.customers, false);
+        r.SetRow(1, "clock", timeUp ? "time's up" : KosharyLevels.FormatTime(shiftTimeLeft) + " left", !timeUp, timeUp);
+        r.SetRow(2, "mistakes", shiftMistakes + " / " + shift.maxMistakes + (shiftMistakes > 0 ? "  (" + MistakeSummary() + ")" : ""),
+            shiftMistakes <= shift.maxMistakes, failedRule == ShiftRule.Mistakes);
+        r.HideRowsFrom(3);
+
+        r.moneyLabel.text = done ? "BONUS" : "WALLET BACK TO";
+        r.moneyValue.text = done ? "+" + shift.bonus : shiftStartMoney.ToString();
+        r.note.text = note;
+        r.SetStamp(done ? "PAID" : "VOID", done ? r.passColor : r.failColor);
+
+        r.nextShiftButton.gameObject.SetActive(done);
+        r.retryButton.gameObject.SetActive(!done);
+        r.itemShopButton.gameObject.SetActive(false); // the item shop only sells tuk-tuk skins
+        r.mainMenuButton.gameObject.SetActive(true);
+        SetMoneyHidden(true);
+        r.Show();
     }
 
     /// <summary>e.g. "1 wrong, 2 walked out".</summary>
@@ -277,13 +351,13 @@ public partial class KosharyStandSystem
 
     // ---------- pause menu ----------
 
-    /// <summary>Esc opens / closes the pause menu (not while the picker or result panel is up).</summary>
+    /// <summary>Esc opens / closes the pause menu (also over the shift board, not over the receipt).</summary>
     void UpdatePauseKey()
     {
         Keyboard kb = Keyboard.current;
         if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
         if (paused) SetPaused(false);
-        else if (!ShiftPanelOpen) SetPaused(true);
+        else if (!ReceiptOpen) SetPaused(true);
     }
 
     void SetPaused(bool value)
@@ -303,7 +377,7 @@ public partial class KosharyStandSystem
     {
         SetPaused(false);
         if (shiftRunning)
-            FailShift("You left the shift.");
+            FailShift(ShiftRule.None, "You left the shift.");
     }
 
     void ReturnToMenu()

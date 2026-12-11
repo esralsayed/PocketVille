@@ -101,7 +101,7 @@ public partial class KosharyStandSystem
 
         tutorialActive = true;
         tutorialStep = TutorialStep.Rice;
-        SetActive(hud != null ? hud.shiftPicker : null, false); // replayed from the shift picker
+        HideShiftBoard(); // replayed from the shift board (KosharyStandSystem.Shifts.cs)
         ShowReplayButton(false);
         if (hud != null && hud.tutorialPanel != null) hud.tutorialPanel.SetActive(true);
 
