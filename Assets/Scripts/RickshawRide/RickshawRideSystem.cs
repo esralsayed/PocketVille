@@ -161,7 +161,7 @@ public partial class RickshawRideSystem : MonoBehaviour
     float toastUntil;
     float nextRefuelCheck;
 
-    Text guidanceText, toastText, fuelWarnText;
+    TMP_Text guidanceText, toastText, fuelWarnText;
     GameObject toastBox, fuelWarnBox, controlsPanel;
     Image fuelWarnImage;
     static bool controlsSeen; // reloading the city for a retry or the next level doesn't show them again

@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,6 +11,9 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public partial class RickshawRideSystem
 {
+    // name of the heading font asset, used in <font="..."> tags (registered in BindUi)
+    const string HeadingFont = "AlfaSlabOne SDF";
+
     void Toast(string message)
     {
         toast = message;
@@ -57,6 +61,9 @@ public partial class RickshawRideSystem
 
         // directions, fuel warning, toasts, controls help
         RideGuidanceView g = ui.guidance;
+        // lets texts in Patrick Hand switch to the heading font with a <font="AlfaSlabOne SDF"> tag
+        if (g.headingFont != null)
+            MaterialReferenceManager.AddFontAsset(g.headingFont);
         guidanceText = g.guidanceText;
         fuelWarnBox = g.fuelWarningBox;
         fuelWarnImage = g.fuelWarningImage;
@@ -193,9 +200,9 @@ public partial class RickshawRideSystem
             : RouteGuidance(routeKey, from, forward, target);
 
         guidanceText.text =
-            "<size=56><b><color=#FFD54A>" + line + "</color></b></size>\n" +
-            "<size=30>" + place + "</size>\n" +
-            "<size=26>" + hint + "</size>";
+            "<font=\"" + HeadingFont + "\"><size=52><color=#FFD54A>" + line + "</color></size></font>\n" +
+            "<size=34>" + place + "</size>\n" +
+            "<size=30>" + hint + "</size>";
 
         // low-fuel warning (red, flashing) + directions to the nearest gas station
         bool lowFuel = IsLowOnFuel();
@@ -219,7 +226,7 @@ public partial class RickshawRideSystem
                     : head + "  -  " + RouteGuidance("gas-station", vpos, FlatForward(current.Transform), stall.position) + " to " + stall.label;
             }
             float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * 6f);
-            fuelWarnText.text = message;
+            fuelWarnText.text = "<font=\"" + HeadingFont + "\">" + head + "</font>" + message.Substring(head.Length);
             fuelWarnText.color = new Color(1f, 0.22f, 0.22f, pulse);
             fuelWarnImage.color = new Color(0.12f, 0f, 0f, 0.8f);
         }
