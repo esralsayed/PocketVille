@@ -47,6 +47,8 @@ public class KosharyHudView : MonoBehaviour
 
     [Header("Shift info (left, under the order ticket): shown while a shift runs")]
     public GameObject shiftInfo;
+    [Tooltip("Parts/ShiftTimer instance under the money tin (shared with the driver).")]
+    public TMP_Text shiftTimerText;
     public TMP_Text shiftTitleLabel;
     public TMP_Text shiftTimerLabel;
     public TMP_Text shiftProgressLabel;

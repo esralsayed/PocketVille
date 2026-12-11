@@ -403,6 +403,13 @@ public partial class KosharyStandSystem
             hud.menuButton.gameObject.SetActive(show);
             hud.dayClockText.transform.parent.gameObject.SetActive(show);
         }
+        // red shift timer under the money tin (same Parts/ShiftTimer prefab as the driver)
+        if (hud.shiftTimerText != null)
+        {
+            bool timer = show && shiftRunning && !paused;
+            if (hud.shiftTimerText.gameObject.activeSelf != timer) hud.shiftTimerText.gameObject.SetActive(timer);
+            if (timer) hud.shiftTimerText.text = KosharyLevels.FormatTime(shiftTimeLeft);
+        }
         string time = DayNightSystem.Instance != null ? DayNightSystem.Instance.FormattedTime : "DAY 1";
         if (hud.dayClockText.text != time) hud.dayClockText.text = time;
     }

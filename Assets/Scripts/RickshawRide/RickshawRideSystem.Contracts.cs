@@ -27,6 +27,7 @@ public partial class RickshawRideSystem
     TrafficLightSystem trafficLights;
     GameObject levelHud;
     TMP_Text levelHudText;
+    TMP_Text shiftTimerText; // red timer under the money tin (Parts/ShiftTimer)
     ContractBoardView board;     // ContractBoard prefab: the three fare tickets
     ShiftReceiptView receipt;    // ShiftReceipt prefab: the end-of-shift screen
 
@@ -128,7 +129,6 @@ public partial class RickshawRideSystem
     {
         if (!boardOpen || selectedOffer < 0) return;
         level = contractOffers[selectedOffer];
-        levelHud.SetActive(true);
         StartLevel();
     }
 
@@ -288,6 +288,13 @@ public partial class RickshawRideSystem
 
     void RefreshLevelHud()
     {
+        // only the time left, under the money tin, while a shift runs and no board / receipt / pause is up
+        if (shiftTimerText != null)
+        {
+            bool show = level != null && levelRunning && !levelPanelOpen && !paused;
+            if (shiftTimerText.gameObject.activeSelf != show) shiftTimerText.gameObject.SetActive(show);
+            if (show) shiftTimerText.text = FormatTime(levelTimeLeft);
+        }
         if (level == null || levelHudText == null) return;
 
         float time = levelRunning ? levelTimeLeft : level.timeLimit;

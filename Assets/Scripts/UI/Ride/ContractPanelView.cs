@@ -8,7 +8,10 @@ using UnityEngine.UI;
 /// </summary>
 public class ContractPanelView : MonoBehaviour
 {
-    [Header("Level HUD (top right)")]
+    [Header("Shift timer under the money tin (Parts/ShiftTimer, shared with the chef)")]
+    public TMP_Text shiftTimer;
+
+    [Header("OLD level HUD (top right, switched off, replaced by shiftTimer)")]
     public GameObject levelHud;
     public TMP_Text levelHudText;
 
