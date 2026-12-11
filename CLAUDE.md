@@ -102,7 +102,8 @@ Other scenes are pack demos; ignore them.
   BottomBar = Esc keycap, CONTINUE (PaperButton_Gold instance), SelectedName.
 - Flow (RickshawRideSystem.Contracts.cs): ShowLevelIntro fills the tickets (FillTicket / ShortRules) and hides the
   driving HUD (SetDrivingUiVisible). Ticket click -> SelectOffer (ContractTicketView tweens: picked = straight, x1.14,
-  on top, MY JOB stamp; others x0.94). CONTINUE -> ContinueWithSelectedOffer -> StartLevel (board fades out, HUD back).
+  on top, MY JOB stamp; others x0.94; mouse hover adds +0.06 size, +0.04 on the picked one, via
+  IPointerEnter/Exit on ContractTicketView, same smooth tween). CONTINUE -> ContinueWithSelectedOffer -> StartLevel (board fades out, HUD back).
   Esc on the board -> CloseContractBoard: free drive, no shift (there is no way back to the board except reloading the
   city, e.g. pause > Main Menu). The Precision offer's title is now "Careful Driver" (RickshawLevels).
 - ShiftReceipt.prefab: SHIFT DONE! / SHIFT FAILED, rows customers / clock / rating / crashes / fines (only the rules the
