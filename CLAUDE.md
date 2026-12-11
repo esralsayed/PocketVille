@@ -144,10 +144,18 @@ Other scenes are pack demos; ignore them.
   copies + EarnText "+N") to just above the screen centre; 3-5 different coins (by amount) pop in, hold ~0.5 s,
   then fly in a curve into the slot one by one (CoinDrop bounce per coin, label counts up). Coded tween on
   unscaled time; OnDisable hides it. Test tip: Time.captureDeltaTime = 0.12 makes frames step 0.12 s.
-- Driver HUD: RideHUD.prefab has a MoneyHasala instance (last child, so it sits over the fuel panel's top edge).
-  The old CoinsPanel is kept switched off, unused. RideHudView.money -> HasalaView. RickshawRideSystem.Hud.cs plays
-  PlayEarn(difference) when money goes up and ShowCoinDeduction (radar / red-light fines) plays Rattle + the "-N" float.
-- The chef role still uses the gold MoneyHUD box (unchanged).
+- ONE money display for every role: the city scene's GameplayHUD (now Assets/Prefabs/UI/GameplayHUD.prefab,
+  ScreenSpaceOverlay, order 10) has a MoneyHasala instance top-right (Body / Deduction re-anchored to the right,
+  "-N" on the tin's left) with MoneyHUD on it. MoneyHUD (hasala set) watches MoneyManager.OnMoneyChanged:
+  up -> PlayEarn(diff) (called before SetAmount so the label counts up from the old amount), down ->
+  HasalaView.ShowDeduction(-diff) (rattle, red label, "-N" float). Any spend shows it (fines, fuel, failed-shift
+  restore). MoneyHUD keeps retrying to subscribe in Update (city played directly enables it before MoneyManager).
+  The old gold MoneyPanel is switched off, kept. MoneyHUD.ShowDeduction does nothing when a tin is set.
+- Driver: RideHUD's own MoneyHasala and old CoinsPanel are switched off; RickshawRideSystem no longer draws money
+  (ShowCoinDeduction is an empty stub kept for the radar / traffic-light callers). SetDrivingUiVisible also calls
+  sharedMoney.SetHidden (CanvasGroup alpha), because the overlay tin would draw over the contract board / receipt.
+  ContractPanel/LevelPanel (top-right shift box) moved down to y -130, under the tin.
+- Screenshot note: manage_camera async capture with super size 1 misses ScreenSpaceOverlay canvases here; use 2.
 - Testing note: with the editor unfocused Play mode can run at ~1 fps, so 1 s effects finish in a single frame;
   freeze the Animator (speed 0 + Animator.Update) to look at a frame.
 
@@ -225,12 +233,6 @@ Other scenes are pack demos; ignore them.
   role without a profile: Roles.SetCurrent(Roles.KosharyChef) then load PocketVille_MainCity.
 
 ## Notes for later (esra's backlog)
-- Two money displays: the gold coin box (GameplayHUD/MoneyPanel + MoneyHUD, top right, city
-  scene) shows in the chef role but NOT while driving; the driver shows its own plainer
-  "$ 367" in RideHUD (RideCanvas prefab, top left). Same MoneyManager value, different looks.
-  Likely cause: RickshawRideSystem adds a second camera (RideCamera); the chef role had the
-  same problem until it switched to reusing the Main Camera. Later: pick one look for both
-  roles (e.g. show the gold box while driving and hide the RideHUD "$", or the reverse).
 - Dirty plates pile on the koshary stand is on the floor, outside the counter camera view;
   move it up or add an on-screen wash button when building plate washing.
 - Chef rank / shift clarity: make level (rank) names clearer, show what it takes to reach the

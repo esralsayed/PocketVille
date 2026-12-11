@@ -90,6 +90,8 @@ public partial class RickshawRideSystem
         if (ui.hud != null) ui.hud.gameObject.SetActive(visible);
         if (ui.guidance != null) ui.guidance.gameObject.SetActive(visible);
         if (ui.miniMap != null) ui.miniMap.gameObject.SetActive(visible);
+        // the shared money tin is on an overlay canvas that would draw on top of the board / receipt
+        if (sharedMoney != null) sharedMoney.SetHidden(!visible);
     }
 
     void FillTicket(ContractTicketView ticket, RickshawLevels.Level offer)

@@ -167,15 +167,9 @@ public partial class RickshawRideSystem : MonoBehaviour
     float controlsHideAt = -1f;
     const float controlsShowTime = 3f;
     Text fuelText, worldClockText, speedText;
-    HasalaView hasala;                 // tin money box (MoneyHasala prefab)
-    int shownMoney = -1;               // last amount on the tin, to spot money coming in
+    MoneyHUD sharedMoney;              // the city's one money display (tin 7asala), hidden under full-screen panels
     GameObject speedPanel;
     float shownSpeedKmh;
-    RectTransform coinDeductionRt;
-    TMPro.TMP_Text coinDeductionText;
-    Vector2 deductionHome;
-    float coinDeductionStarted = -1f;
-    const float CoinDeductionDuration = 1.1f;
     RectTransform fuelFill;
     Image fuelFillImage;
 

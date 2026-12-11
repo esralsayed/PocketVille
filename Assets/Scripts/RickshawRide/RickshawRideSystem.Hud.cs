@@ -6,22 +6,13 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Money (tin 7asala), fuel, clock and speed readouts plus the fine effect (RideHUD prefab).
+/// Fuel, clock and speed readouts (RideHUD prefab). Money is the shared tin in GameplayHUD (MoneyHUD).
 /// </summary>
 public partial class RickshawRideSystem
 {
     void RefreshHud()
     {
-        if (hasala == null) return;
-
-        int money = MoneyManager.Instance != null ? MoneyManager.Instance.CurrentMoney : 0;
-        bool showingDeduction = coinDeductionStarted >= 0f;
-        // money went up (a fare, a bonus): coins pop in mid-screen with "+N", then fly into the tin.
-        // The first frame only fills the label.
-        if (shownMoney >= 0 && money > shownMoney) hasala.PlayEarn(money - shownMoney);
-        shownMoney = money;
-        hasala.SetAmount(money, showingDeduction);
-        UpdateCoinDeductionAnimation();
+        // money is shown by the shared tin in the city's GameplayHUD (MoneyHUD), the same one for every role
         if (worldClockText != null)
             worldClockText.text = DayNightSystem.Instance != null ? DayNightSystem.Instance.FormattedTime : "DAY 1";
         UpdateSpeedometer();
@@ -80,37 +71,7 @@ public partial class RickshawRideSystem
             (radarAhead ? "  <size=24><color=#FFD54A>RADAR " + limit + "</color></size>" : "");
     }
 
-    /// <summary>Plays visible feedback on the gameplay coin HUD when coins are taken.</summary>
-    public void ShowCoinDeduction(int amount)
-    {
-        if (amount <= 0 || hasala == null || coinDeductionText == null)
-            return;
-
-        coinDeductionText.text = "-" + amount.ToString("N0"); // Alfa Slab One has no real minus sign
-        hasala.PlayRattle(); // the tin shakes and a coin pops out (Rattle clip)
-        coinDeductionText.gameObject.SetActive(true);
-        coinDeductionStarted = Time.unscaledTime;
-        UpdateCoinDeductionAnimation();
-    }
-
-    void UpdateCoinDeductionAnimation()
-    {
-        if (coinDeductionStarted < 0f || coinDeductionText == null)
-            return;
-
-        float progress = (Time.unscaledTime - coinDeductionStarted) / CoinDeductionDuration;
-        if (progress >= 1f)
-        {
-            coinDeductionStarted = -1f;
-            coinDeductionText.gameObject.SetActive(false);
-            return;
-        }
-
-        progress = Mathf.Clamp01(progress);
-        // the shake itself is the Rattle clip on the tin; here only the red number floats up and fades
-        // fully visible, then fades out over the last third (Mathf.SmoothStep interpolates, it is not a 0..1 step)
-        float fade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.65f, 1f, progress));
-        coinDeductionRt.anchoredPosition = deductionHome + new Vector2(0f, 30f * progress);
-        coinDeductionText.color = new Color(1f, 0.18f, 0.12f, fade);
-    }
+    /// <summary>Kept for the radar / red-light fines. Nothing to do here any more: the shared tin
+    /// (GameplayHUD, MoneyHUD) sees the money go down and plays the rattle and the red "-N" itself.</summary>
+    public void ShowCoinDeduction(int amount) { }
 }

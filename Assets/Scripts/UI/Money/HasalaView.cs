@@ -5,8 +5,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// The tin 7asala money box (MoneyHasala prefab). Holds references plus small helpers:
-/// the owning system writes the amount and asks for the effects
-/// (PlayEarn when money comes in, PlayRattle when a fine takes money out).
+/// MoneyHUD writes the amount and asks for the effects
+/// (PlayEarn when money comes in, ShowDeduction when money goes out).
 /// </summary>
 public class HasalaView : MonoBehaviour
 {
@@ -40,6 +40,10 @@ public class HasalaView : MonoBehaviour
     const float FlyStagger = 0.08f;
 
     Coroutine earning;
+    const float DeductionTime = 1.1f;  // red "-N" floats up and fades
+    float deductionStarted = -1f;
+    Vector2 deductionHome;
+    bool deductionHomeSet;
     readonly System.Random rng = new System.Random();
     int target;          // the real money value
     float shown;         // the number on the label (counts up while coins land)
@@ -49,7 +53,7 @@ public class HasalaView : MonoBehaviour
     public void SetAmount(int money, bool warn)
     {
         target = money;
-        warning = warn;
+        warning = warn || deductionStarted >= 0f;
         if (!counting) shown = money;
         WriteLabel();
     }
@@ -77,11 +81,52 @@ public class HasalaView : MonoBehaviour
         if (animator != null && animator.isActiveAndEnabled) animator.SetTrigger(RattleHash);
     }
 
+    /// <summary>Money went out: the tin rattles, the label goes red and a red "-N" floats up beside it.</summary>
+    public void ShowDeduction(int amount)
+    {
+        if (amount <= 0) return;
+        PlayRattle();
+        if (deductionText == null) return;
+        if (!deductionHomeSet) { deductionHome = deductionText.rectTransform.anchoredPosition; deductionHomeSet = true; }
+        deductionText.text = "-" + amount.ToString("N0"); // Alfa Slab One has no real minus sign
+        deductionText.gameObject.SetActive(true);
+        deductionStarted = Time.unscaledTime;
+        warning = true;
+        WriteLabel();
+        UpdateDeduction();
+    }
+
+    void Update()
+    {
+        if (deductionStarted >= 0f) UpdateDeduction();
+    }
+
+    void UpdateDeduction()
+    {
+        float k = (Time.unscaledTime - deductionStarted) / DeductionTime;
+        if (k >= 1f) { EndDeduction(); return; }
+        k = Mathf.Clamp01(k);
+        float fade = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.65f, 1f, k));
+        deductionText.rectTransform.anchoredPosition = deductionHome + new Vector2(0f, 30f * k);
+        Color c = deductionText.color; c.a = fade; deductionText.color = c;
+    }
+
+    void EndDeduction()
+    {
+        deductionStarted = -1f;
+        warning = false;
+        WriteLabel();
+        if (deductionText == null) return;
+        deductionText.gameObject.SetActive(false);
+        if (deductionHomeSet) deductionText.rectTransform.anchoredPosition = deductionHome;
+    }
+
     void OnDisable()
     {
         // the HUD can be hidden mid-effect (contract board, receipt): never leave coins hanging
         if (earning != null) StopEarn();
         else HideEarn();
+        if (deductionStarted >= 0f) EndDeduction();
     }
 
     void StopEarn()

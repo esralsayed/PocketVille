@@ -75,11 +75,8 @@ public partial class RickshawRideSystem
 
         // coins, fuel, clock, speed, MENU button
         RideHudView h = ui.hud;
-        hasala = h.money;
-        coinDeductionText = hasala.deductionText;
-        coinDeductionRt = coinDeductionText.rectTransform;
-        deductionHome = coinDeductionRt.anchoredPosition;
-        coinDeductionText.gameObject.SetActive(false);
+        // money: RideHUD's own tin stays switched off; the shared tin in GameplayHUD (MoneyHUD) shows it
+        sharedMoney = FindAnyObjectByType<MoneyHUD>();
         fuelText = h.fuelText;
         fuelFillImage = h.fuelFill;
         fuelFill = h.fuelFill.rectTransform;
