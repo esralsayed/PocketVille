@@ -71,7 +71,15 @@ public class KosharyHudView : MonoBehaviour
     public UnityEngine.UI.Button shiftResultNextButton;
     public UnityEngine.UI.Button shiftResultMenuButton;
 
-    [Header("Pause menu (Esc)")]
+    [Header("Shared with the driver (Assets/Prefabs/UI/Ride): MENU button, day clock, pause menu")]
+    [Tooltip("Parts/MenuButton_Esc instance (top left): opens the pause menu, same as Esc.")]
+    public UnityEngine.UI.Button menuButton;
+    [Tooltip("Label of the Parts/DayClock instance (DAY 1  8:07 AM), filled from the shared DayNightSystem.")]
+    public TMP_Text dayClockText;
+    [Tooltip("PauseMenu instance. Its ITEM SHOP button is relabelled LEAVE SHIFT for the chef.")]
+    public PauseMenuView pauseMenu;
+
+    [Header("OLD pause menu (switched off, replaced by pauseMenu)")]
     public GameObject pausePanel;
     public UnityEngine.UI.Button resumeButton;
     public UnityEngine.UI.Button leaveShiftButton;

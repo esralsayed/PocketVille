@@ -68,6 +68,7 @@ public partial class KosharyStandSystem : MonoBehaviour
     void Update()
     {
         UpdatePauseKey();       // KosharyStandSystem.Shifts.cs (Esc)
+        RefreshDayClock();      // KosharyStandSystem.Shifts.cs (shared DayNightSystem time)
         if (paused || ShiftPanelOpen)
         {
             // a menu is open: the stand cannot be used

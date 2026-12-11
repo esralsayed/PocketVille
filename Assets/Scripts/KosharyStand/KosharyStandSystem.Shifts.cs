@@ -97,6 +97,17 @@ public partial class KosharyStandSystem
             if (hud.resumeButton != null) hud.resumeButton.onClick.AddListener(() => SetPaused(false));
             if (hud.leaveShiftButton != null) hud.leaveShiftButton.onClick.AddListener(LeaveShift);
             if (hud.pauseMenuButton != null) hud.pauseMenuButton.onClick.AddListener(ReturnToMenu);
+
+            // the driver's pause menu and MENU button (shared prefabs); ITEM SHOP is relabelled LEAVE SHIFT
+            if (hud.pauseMenu != null)
+            {
+                hud.pauseMenu.resumeButton.onClick.AddListener(() => SetPaused(false));
+                hud.pauseMenu.itemShopButton.onClick.AddListener(LeaveShift);
+                hud.pauseMenu.mainMenuButton.onClick.AddListener(ReturnToMenu);
+                hud.pauseMenu.gameObject.SetActive(false);
+            }
+            if (hud.menuButton != null)
+                hud.menuButton.onClick.AddListener(() => { if (!paused && !ReceiptOpen) SetPaused(true); });
         }
         SetActive(hud != null ? hud.shiftInfo : null, false);
         SetActive(hud != null ? hud.shiftResult : null, false);
@@ -367,9 +378,33 @@ public partial class KosharyStandSystem
         AudioListener.pause = value;
         if (hud != null)
         {
-            SetActive(hud.pausePanel, value);
+            SetActive(hud.pausePanel, value && hud.pauseMenu == null); // old panel only if the new one is missing
             if (hud.leaveShiftButton != null) hud.leaveShiftButton.gameObject.SetActive(shiftRunning);
+            if (hud.pauseMenu != null)
+            {
+                SetActive(hud.pauseMenu.gameObject, value);
+                hud.pauseMenu.itemShopButton.gameObject.SetActive(shiftRunning); // LEAVE SHIFT
+                if (hud.pauseMenu.hint != null)
+                    hud.pauseMenu.hint.text = shiftRunning
+                        ? "Esc to resume. Leaving now fails the shift and gives back the money you had at the start."
+                        : "Esc to resume.";
+            }
         }
+    }
+
+    /// <summary>Top-left day clock, the same box as the driver's, read from the shared DayNightSystem.</summary>
+    void RefreshDayClock()
+    {
+        if (hud == null || hud.dayClockText == null) return;
+        // hidden over the shift board / receipt, like the driver's HUD
+        bool show = !BoardOpen && !ReceiptOpen;
+        if (hud.menuButton != null && hud.menuButton.gameObject.activeSelf != show)
+        {
+            hud.menuButton.gameObject.SetActive(show);
+            hud.dayClockText.transform.parent.gameObject.SetActive(show);
+        }
+        string time = DayNightSystem.Instance != null ? DayNightSystem.Instance.FormattedTime : "DAY 1";
+        if (hud.dayClockText.text != time) hud.dayClockText.text = time;
     }
 
     /// <summary>Pause menu: give up the running shift (counts as failed, money taken back).</summary>
