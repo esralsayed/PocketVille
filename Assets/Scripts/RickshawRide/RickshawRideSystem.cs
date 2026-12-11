@@ -166,12 +166,14 @@ public partial class RickshawRideSystem : MonoBehaviour
     static bool controlsSeen; // reloading the city for a retry or the next level doesn't show them again
     float controlsHideAt = -1f;
     const float controlsShowTime = 3f;
-    Text coinText, fuelText, worldClockText, speedText;
+    Text fuelText, worldClockText, speedText;
+    HasalaView hasala;                 // tin money box (MoneyHasala prefab)
+    int shownMoney = -1;               // last amount on the tin, to spot money coming in
     GameObject speedPanel;
     float shownSpeedKmh;
-    RectTransform coinPanel, coinDeductionRt;
-    Text coinDeductionText;
-    Vector2 coinPanelHome;
+    RectTransform coinDeductionRt;
+    TMPro.TMP_Text coinDeductionText;
+    Vector2 deductionHome;
     float coinDeductionStarted = -1f;
     const float CoinDeductionDuration = 1.1f;
     RectTransform fuelFill;

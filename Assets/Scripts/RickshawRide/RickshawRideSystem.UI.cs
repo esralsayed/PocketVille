@@ -75,11 +75,10 @@ public partial class RickshawRideSystem
 
         // coins, fuel, clock, speed, MENU button
         RideHudView h = ui.hud;
-        coinPanel = h.coinPanel;
-        coinPanelHome = coinPanel.anchoredPosition;
-        coinText = h.coinText;
-        coinDeductionText = h.coinDeductionText;
+        hasala = h.money;
+        coinDeductionText = hasala.deductionText;
         coinDeductionRt = coinDeductionText.rectTransform;
+        deductionHome = coinDeductionRt.anchoredPosition;
         coinDeductionText.gameObject.SetActive(false);
         fuelText = h.fuelText;
         fuelFillImage = h.fuelFill;

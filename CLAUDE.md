@@ -17,6 +17,7 @@ keep both copies the same when you change one.
 - Never modify third-party packs (POLYGON city pack, Hodaart, Starter Assets,
   ThirdParty/KenneyCarKit, TextMesh Pro). Copy into Assets/Prefabs or Assets/Arts instead.
 - Prefer prefabs over big edits to scene files.
+- New art (sprites, textures) goes in Assets/Arts (esra's rule). Do not move existing art without asking.
 - UI rule (esra): build every UI as real GameObjects / prefabs in the editor, never create UI
   in code at runtime. Scripts only hold references to the UI objects (View scripts) and fill
   in texts / handle buttons. (RickshawSkinShop and parts of RickshawRideSystem still build UI
@@ -117,8 +118,30 @@ Other scenes are pack demos; ignore them.
 - Body font: Patrick Hand (Main Menu Assets/Fonts/PatrickHand-Regular.ttf, OFL, + PatrickHand SDF.asset, dynamic).
   New sprites in Main Menu Assets/Sprites: Check, Cross, Tape, DotLeader, DashLine, ZigzagEdge (white, tint with Image colour).
 - Prefabs were built from the editor by one-off code, not RideUiPrefabBuilder; never run RideUiPrefabBuilder (it overwrites them).
-- Phase 2 (driving HUD redesign) not started. The old top-right level HUD (ContractPanel/LevelPanel, legacy Text) still
+- Phase 2 (driving HUD redesign): done one item per step, minimum change, minimap untouched. Step 1 = money 7asala
+  (see "Money art" below). Next step: shorter start-of-shift controls panel, still hideable.
+- Phase 2 remaining notes: The old top-right level HUD (ContractPanel/LevelPanel, legacy Text) still
   wraps "CAREFUL DRIVER  •  RANK N" onto two lines; fix that with the HUD redesign.
+
+## Money art: coins + tin 7asala (HUD redesign phase 2 step 1)
+- Sprites in Assets/Arts/UI/Money: Coin_Brass5 / Coin_Silver10 / Coin_Holed25 (donut coin, see-through hole) /
+  Coin_BrassPyramids / Coin_SilverMinarets (256 px) and Hasala.png (the tin, 256x176, coin slot at x 50%, 18% from top).
+  Coins say "جمهورية بوكيتفيل" / "قروش". Made by _generator/money_sprites.py (PIL + arabic_reshaper; Amiri Bold because
+  Aref Ruqaa has no joined letter forms for PIL). Run it with OPENBLAS_NUM_THREADS=1 on esra's PC (low memory).
+- Prefabs in Assets/Prefabs/UI/Money: Coin.prefab (CoinView: pick Type in the Inspector, sprite follows) and
+  MoneyHasala.prefab (HasalaView: tin, slotCoin, amountText on the gold label (Alfa Slab One, ink colour, red during a
+  fine), deductionText (red "-N"), animator). Children: Body (pivot bottom, animated) / Tin, Amount, SlotMask
+  (RectMask2D whose bottom edge is the slot, so coins vanish into it) / SlotCoin, DropCoin; Body/PopCoin; Deduction.
+- Animator Assets/Animations/Money/MoneyHasala.controller (UnscaledTime, write defaults off): triggers CoinDrop
+  (CoinDrop.anim: a coin drops into the slot, tin squashes) and Rattle (Rattle.anim: tin shakes, holed coin pops out).
+  Both clips key every animated property back to rest, so one can interrupt the other.
+- The slot is only ~30 px below the top of the screen: coins must not fly high in the clips or they leave the screen.
+- Driver HUD: RideHUD.prefab has a MoneyHasala instance (last child, so it sits over the fuel panel's top edge).
+  The old CoinsPanel is kept switched off, unused. RideHudView.money -> HasalaView. RickshawRideSystem.Hud.cs plays
+  CoinDrop when money goes up and ShowCoinDeduction (radar / red-light fines) plays Rattle + the "-N" float.
+- The chef role still uses the gold MoneyHUD box (unchanged).
+- Testing note: with the editor unfocused Play mode can run at ~1 fps, so 1 s effects finish in a single frame;
+  freeze the Animator (speed 0 + Animator.Update) to look at a frame.
 
 ## Koshary Chef role (plan agreed with esra)
 - Lives in the city scene: one KosharyRole prefab (stand model scaled ~0.4, counter

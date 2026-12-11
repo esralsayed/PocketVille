@@ -1,13 +1,11 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Top-left readouts: coins (with the red "-$" pop-up), fuel bar, MENU button, clock and speedometer (RideHUD prefab).</summary>
+/// <summary>Top-left readouts: the tin 7asala money box, fuel bar, MENU button, clock and speedometer (RideHUD prefab).</summary>
 public class RideHudView : MonoBehaviour
 {
-    [Header("Coins")]
-    public RectTransform coinPanel;
-    public Text coinText;
-    public Text coinDeductionText;
+    [Header("Money")]
+    public HasalaView money;
 
     [Header("Fuel")]
     public Text fuelText;
