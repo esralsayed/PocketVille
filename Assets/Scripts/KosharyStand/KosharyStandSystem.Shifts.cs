@@ -83,6 +83,8 @@ public partial class KosharyStandSystem
                 if (Board.tickets[i] != null) Board.tickets[i].button.onClick.AddListener(() => SelectShiftOffer(index));
             }
             Board.continueButton.onClick.AddListener(ContinueWithSelectedShift);
+            // the chef has no shift-free mode: the board's FREE DRIVE button is the driver's
+            if (Board.freeDriveButton != null) Board.freeDriveButton.gameObject.SetActive(false);
             Board.gameObject.SetActive(false);
         }
         if (Receipt != null)

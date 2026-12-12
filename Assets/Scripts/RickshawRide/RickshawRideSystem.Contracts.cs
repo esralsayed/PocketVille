@@ -134,7 +134,7 @@ public partial class RickshawRideSystem
         StartLevel();
     }
 
-    // Close the board: back to the city with no shift running (free drive). Esc used to call this; Esc now quits the game.
+    // FREE DRIVE button on the board: back to the city with no shift running (no timer, no goals).
     void CloseContractBoard()
     {
         boardOpen = false;

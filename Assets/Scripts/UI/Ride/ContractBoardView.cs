@@ -16,6 +16,8 @@ public class ContractBoardView : MonoBehaviour
     [Tooltip("Standard, Precision, Night: the same order as RickshawLevels.GenerateOffers.")]
     public ContractTicketView[] tickets = new ContractTicketView[3];
     public Button continueButton;
+    [Tooltip("Driver only: close the board and drive around with no shift. The chef hides it.")]
+    public Button freeDriveButton;
     [Tooltip("Name of the picked contract, next to CONTINUE.")]
     public TMP_Text selectedName;
 

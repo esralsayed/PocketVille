@@ -145,6 +145,7 @@ public partial class RickshawRideSystem
             board.tickets[i].button.onClick.AddListener(() => SelectOffer(offerIndex));
         }
         board.continueButton.onClick.AddListener(ContinueWithSelectedOffer);
+        if (board.freeDriveButton != null) board.freeDriveButton.onClick.AddListener(CloseContractBoard);
         board.gameObject.SetActive(false);
 
         receipt = c.receipt;
