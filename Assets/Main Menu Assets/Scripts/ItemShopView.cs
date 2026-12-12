@@ -127,6 +127,9 @@ public class ItemShopView : MonoBehaviour
 
     void Update()
     {
+        // The old RickshawSkinShop switches the photo camera off in its Start(). When the shop opens straight
+        // away on loading the menu (ITEM SHOP from the city), that runs after Open(), so switch it back on.
+        if (previewCam != null && !previewCam.enabled) previewCam.enabled = true;
         if (previewModel != null)
             previewModel.transform.RotateAround(modelCenter, Vector3.up, spinSpeed * Time.unscaledDeltaTime);
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
