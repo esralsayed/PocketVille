@@ -10,7 +10,7 @@ using UnityEngine.SceneManagement;
 ///    (PlayerProfileData.kosharyLevelsCompleted).
 ///  - Time runs out, or more mistakes (wrong plates + customers who walked out) than allowed: shift failed, and the money goes back to
 ///    what it was when the shift started (like a failed driver contract).
-/// Esc opens the pause menu. All panels are in the KosharyHUD prefab; this file only fills them in.
+/// The MENU button opens the pause menu (Esc quits the game). All panels are in the KosharyHUD prefab; this file only fills them in.
 /// The picker and the end screen are the driver's ContractBoard / ShiftReceipt prefabs (nested in KosharyHUD,
 /// chef wording set as overrides there and in the texts below), so both roles share one look.
 /// </summary>
@@ -128,7 +128,7 @@ public partial class KosharyStandSystem
     // ---------- picker ----------
 
     // The shift board: three tickets over the live stand. Clicking a ticket selects it; CONTINUE starts that shift.
-    // Esc opens the pause menu on top (the chef has nothing to do without a shift); Resume shows the board again.
+    // MENU opens the pause menu on top; Resume shows the board again. (Esc quits the game, QuitOnEsc.)
     void OpenShiftPicker()
     {
         if (Receipt != null) Receipt.gameObject.SetActive(false);
@@ -355,6 +355,17 @@ public partial class KosharyStandSystem
         return text;
     }
 
+    // Quitting mid-shift (Esc or closing the window) counts as leaving the shift: money back to the shift start.
+    void OnApplicationQuit()
+    {
+        if (shiftRunning)
+        {
+            shiftRunning = false;
+            RestoreShiftStartMoney();
+            Debug.Log("Koshary: quit during a shift: wallet back to " + shiftStartMoney + " (same as leaving the shift).");
+        }
+    }
+
     // also written to the profile directly: on a scene change MoneyManager may already be gone
     void RestoreShiftStartMoney()
     {
@@ -370,7 +381,7 @@ public partial class KosharyStandSystem
 
     // ---------- pause menu ----------
 
-    /// <summary>Esc opens / closes the pause menu (also over the shift board, not over the receipt).</summary>
+    /// <summary>G folds / unfolds the goals card. Esc no longer pauses: it quits the game (QuitOnEsc).</summary>
     bool goalsOpen;
 
     // G, the GOALS button or the card's X: fold / unfold the goals card
@@ -402,9 +413,6 @@ public partial class KosharyStandSystem
         Keyboard kb = Keyboard.current;
         if (kb != null && kb.gKey.wasPressedThisFrame && shiftRunning && !paused && !ReceiptOpen)
             ToggleGoals();
-        if (kb == null || !kb.escapeKey.wasPressedThisFrame) return;
-        if (paused) SetPaused(false);
-        else if (!ReceiptOpen) SetPaused(true);
     }
 
     void SetPaused(bool value)
@@ -422,8 +430,8 @@ public partial class KosharyStandSystem
                 hud.pauseMenu.itemShopButton.gameObject.SetActive(shiftRunning); // LEAVE SHIFT
                 if (hud.pauseMenu.hint != null)
                     hud.pauseMenu.hint.text = shiftRunning
-                        ? "Esc to resume. Leaving now fails the shift and gives back the money you had at the start."
-                        : "Esc to resume.";
+                        ? "Leaving now fails the shift and gives back the money you had at the start."
+                        : "";
             }
         }
     }

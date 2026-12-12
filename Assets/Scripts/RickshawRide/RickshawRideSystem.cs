@@ -426,17 +426,8 @@ public partial class RickshawRideSystem : MonoBehaviour
         Keyboard kb = Keyboard.current;
         if (kb == null || driver == null)
             return;
-        if (levelPanelOpen)
-        {
-            // on the contract board Esc goes back to the city without a shift; the receipt needs a button
-            if (boardOpen && kb.escapeKey.wasPressedThisFrame)
-                CloseContractBoard();
-            return;
-        }
-
-        if (kb.escapeKey.wasPressedThisFrame)
-            SetPaused(!paused);
-        if (paused)
+        // Esc quits the game (QuitOnEsc); the pause menu opens from the MENU button only
+        if (levelPanelOpen || paused)
             return;
         if (kb.gKey.wasPressedThisFrame && levelRunning)
             ToggleGoals();

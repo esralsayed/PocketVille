@@ -65,7 +65,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: pause menu
+  m_text: quit game
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c1492679eabd37148be471107ca7c1dd, type: 2}
   m_sharedMaterial: {fileID: -1351774708428946291, guid: c1492679eabd37148be471107ca7c1dd, type: 2}

@@ -65,7 +65,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Your coins and skins are saved automatically.   Esc = resume
+  m_text: Your coins and skins are saved automatically.
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: c1492679eabd37148be471107ca7c1dd, type: 2}
   m_sharedMaterial: {fileID: -1351774708428946291, guid: c1492679eabd37148be471107ca7c1dd, type: 2}
@@ -1206,7 +1206,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: Your coins and skins are saved automatically.   Esc = resume
+  m_Text: Your coins and skins are saved automatically.
 --- !u!1 &7174990686720423858
 GameObject:
   m_ObjectHideFlags: 0

@@ -585,9 +585,6 @@ public class RickshawSkinShop : MonoBehaviour
 
         if (previewModel != null)
             previewModel.transform.RotateAround(modelCenter, Vector3.up, spinSpeed * Time.deltaTime);
-
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            CloseShop();
     }
 
     // ---------- 3D preview ----------
@@ -709,7 +706,7 @@ public class RickshawSkinShop : MonoBehaviour
         closeBtn.targetGraphic = closeImg;
         closeBtn.onClick.AddListener(CloseShop);
         closeButton = closeBtn;
-        MakeText(closeRt, "BACK  (Esc)", 32, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
+        MakeText(closeRt, "BACK", 32, FontStyle.Bold, TextAnchor.MiddleCenter, Color.white);
 
         RectTransform msgRt = MakeRect(rootRt, "Message", new Vector2(0.5f, 0.5f), new Vector2(500f, -455f), new Vector2(760f, 60f));
         messageText = MakeText(msgRt, "", 30, FontStyle.Normal, TextAnchor.MiddleCenter, new Color(1f, 0.45f, 0.4f, 1f));

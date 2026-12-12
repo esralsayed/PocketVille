@@ -113,8 +113,8 @@ public partial class RickshawRideSystem
         p.itemShopButton.onClick.AddListener(() => ReturnToMenu(true));
         p.mainMenuButton.onClick.AddListener(() => ReturnToMenu(false));
         p.hint.text = level != null
-            ? "Leaving now restarts this level.   Esc = resume"
-            : "Your coins and skins are saved automatically.   Esc = resume";
+            ? "Leaving now restarts this level."
+            : "Your coins and skins are saved automatically.";
         pausePanel.SetActive(false);
 
         // contract HUD, contract picker (ContractBoard) and end-of-shift receipt (ShiftReceipt)

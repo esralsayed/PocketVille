@@ -10,7 +10,7 @@ using UnityEngine.UI;
 ///
 /// The UI itself is made of normal GameObjects you can edit in the Inspector; this script only holds
 /// references to them, fills in the texts and handles the buttons. Picking a role saves it in the
-/// active profile (Roles.SetCurrent) and loads the city. Esc or BACK closes the panel.
+/// active profile (Roles.SetCurrent) and loads the city. BACK closes the panel (Esc quits the game, QuitOnEsc).
 /// </summary>
 public class RoleSelectMenu : MonoBehaviour
 {
@@ -97,12 +97,6 @@ public class RoleSelectMenu : MonoBehaviour
         if (lastPlayed) text += (text.Length > 0 ? "   |   " : "") + "Last played";
         rankText.text = text;
         rankText.color = lastPlayed ? lastPlayedColor : rankColor;
-    }
-
-    void Update()
-    {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            Close();
     }
 
     void Pick(string role)

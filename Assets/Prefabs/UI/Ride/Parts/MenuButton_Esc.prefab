@@ -10,7 +10,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2412469904610473238, guid: abe37d5d58c929e47b33ba3865559baa, type: 3}
       propertyPath: m_text
-      value: MENU  (Esc)
+      value: MENU
       objectReference: {fileID: 0}
     - target: {fileID: 2412469904610473238, guid: abe37d5d58c929e47b33ba3865559baa, type: 3}
       propertyPath: m_fontSize

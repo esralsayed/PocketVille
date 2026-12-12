@@ -21,7 +21,7 @@ public partial class RickshawRideSystem
     int levelNumber, levelStartMoney;
     int contractCrashes, contractViolations;
     bool levelRunning, levelPanelOpen;
-    bool boardOpen;          // the "today's fares" picker is on screen (Esc closes it)
+    bool boardOpen;          // the "today's fares" picker is on screen
     int selectedOffer = -1;  // ticket picked on the board, -1 = none yet
     float levelTimeLeft;
     TrafficLightSystem trafficLights;
@@ -68,7 +68,7 @@ public partial class RickshawRideSystem
     }
 
     // The contract picker: three fare tickets over the live city (the game keeps running behind a light dim).
-    // Clicking a ticket selects it; CONTINUE starts the selected contract; Esc closes the board without a shift.
+    // Clicking a ticket selects it; CONTINUE starts the selected contract.
     void ShowLevelIntro()
     {
         levelPanelOpen = true;
@@ -134,7 +134,7 @@ public partial class RickshawRideSystem
         StartLevel();
     }
 
-    // Esc on the board: back to the city with no shift running (free drive)
+    // Close the board: back to the city with no shift running (free drive). Esc used to call this; Esc now quits the game.
     void CloseContractBoard()
     {
         boardOpen = false;
@@ -269,6 +269,17 @@ public partial class RickshawRideSystem
         r.Show();
     }
 
+    // Quitting mid-shift (Esc or closing the window) counts as leaving the shift: money back to the shift start.
+    void OnApplicationQuit()
+    {
+        if (levelRunning)
+        {
+            levelRunning = false;
+            RestoreLevelStartMoney();
+            Debug.Log("Quit during a shift: wallet back to " + levelStartMoney + " (same as leaving the shift).");
+        }
+    }
+
     // also written to the profile directly: on a scene change MoneyManager may already be gone
     void RestoreLevelStartMoney()
     {
@@ -351,7 +362,7 @@ public partial class RickshawRideSystem
     bool paused;
     GameObject pausePanel;
 
-    // Esc (or the MENU button) pauses the game and offers: Resume / Item Shop / Main Menu.
+    // The MENU button pauses the game and offers: Resume / Item Shop / Main Menu (Esc quits the game, QuitOnEsc).
     // Coins are already saved to the profile on every change, so nothing is lost when leaving.
     void SetPaused(bool value)
     {
