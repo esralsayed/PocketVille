@@ -10,12 +10,14 @@ using UnityEngine.UI;
 ///
 /// The UI itself is made of normal GameObjects you can edit in the Inspector; this script only holds
 /// references to them, fills in the texts and handles the buttons. Picking a role saves it in the
-/// active profile (Roles.SetCurrent) and loads the city. Esc or BACK closes the panel.
+/// active profile (Roles.SetCurrent) and loads the city. BACK closes the panel (Esc quits the game, QuitOnEsc).
 /// </summary>
 public class RoleSelectMenu : MonoBehaviour
 {
     [Header("Texts")]
     [SerializeField] TMP_Text subtitleText;
+    [Tooltip("Optional: gets only the profile name in capitals (newspaper hiring stamp).")]
+    [SerializeField] TMP_Text profileNameText;
     [SerializeField] TMP_Text driverRankText;
     [SerializeField] TMP_Text chefRankText;
 
@@ -74,6 +76,9 @@ public class RoleSelectMenu : MonoBehaviour
         PlayerProfileData profile = ProfileManager.Instance != null ? ProfileManager.Instance.ActiveProfile : null;
         string current = Roles.Current;
 
+        if (profileNameText != null)
+            profileNameText.text = profile != null ? profile.profileName.ToUpperInvariant() : "";
+
         if (subtitleText != null)
             subtitleText.text = profile != null
                 ? "Playing as " + profile.profileName + "  -  coins are shared by all roles"
@@ -92,12 +97,6 @@ public class RoleSelectMenu : MonoBehaviour
         if (lastPlayed) text += (text.Length > 0 ? "   |   " : "") + "Last played";
         rankText.text = text;
         rankText.color = lastPlayed ? lastPlayedColor : rankColor;
-    }
-
-    void Update()
-    {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            Close();
     }
 
     void Pick(string role)

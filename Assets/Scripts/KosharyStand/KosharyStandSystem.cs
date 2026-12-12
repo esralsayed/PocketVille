@@ -67,7 +67,8 @@ public partial class KosharyStandSystem : MonoBehaviour
 
     void Update()
     {
-        UpdatePauseKey();       // KosharyStandSystem.Shifts.cs (Esc)
+        UpdatePauseKey();       // KosharyStandSystem.Shifts.cs (G = goals card; Esc quits the game, QuitOnEsc)
+        RefreshDayClock();      // KosharyStandSystem.Shifts.cs (shared DayNightSystem time)
         if (paused || ShiftPanelOpen)
         {
             // a menu is open: the stand cannot be used

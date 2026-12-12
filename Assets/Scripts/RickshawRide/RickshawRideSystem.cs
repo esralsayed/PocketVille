@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -160,20 +161,16 @@ public partial class RickshawRideSystem : MonoBehaviour
     float toastUntil;
     float nextRefuelCheck;
 
-    Text guidanceText, toastText, fuelWarnText;
+    TMP_Text guidanceText, toastText, fuelWarnText;
     GameObject toastBox, fuelWarnBox, controlsPanel;
     Image fuelWarnImage;
     static bool controlsSeen; // reloading the city for a retry or the next level doesn't show them again
     float controlsHideAt = -1f;
     const float controlsShowTime = 3f;
-    Text coinText, fuelText, worldClockText, speedText;
+    TMP_Text fuelText, worldClockText, speedText;
+    MoneyHUD sharedMoney;              // the city's one money display (tin 7asala), hidden under full-screen panels
     GameObject speedPanel;
     float shownSpeedKmh;
-    RectTransform coinPanel, coinDeductionRt;
-    Text coinDeductionText;
-    Vector2 coinPanelHome;
-    float coinDeductionStarted = -1f;
-    const float CoinDeductionDuration = 1.1f;
     RectTransform fuelFill;
     Image fuelFillImage;
 
@@ -404,10 +401,22 @@ public partial class RickshawRideSystem : MonoBehaviour
         GameObject camObj = new GameObject("RideCamera");
         camObj.transform.SetParent(transform, false);
         rideCamera = camObj.AddComponent<Camera>();
-        rideCamera.depth = 1000f; // draws above existing cameras; the existing ones are not touched
+        rideCamera.depth = 1000f; // draws above any other camera
         rideCamera.fieldOfView = 60f;
         rideCamera.nearClipPlane = 0.3f;
         rideCamera.farClipPlane = 1500f;
+        // Only one camera may draw the screen: URP draws the overlay UI (money tin, fuel gauge, music bar)
+        // with the scene's Main Camera, and this camera painted over it. Cameras that render into a
+        // texture (minimap, previews) keep running. Runtime only, nothing is saved.
+        foreach (Camera other in FindObjectsByType<Camera>(FindObjectsSortMode.None))
+            if (other != rideCamera && other.enabled && other.targetTexture == null)
+                other.enabled = false;
+        camObj.tag = "MainCamera"; // Camera.main (traffic / crowd checks) = the camera that follows the player
+
+    // Move the "ears" to the ride camera so 3D sounds follow the player
+    foreach (AudioListener l in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+        l.enabled = false;
+    camObj.AddComponent<AudioListener>();
     }
 
     // ---------- per frame ----------
@@ -415,13 +424,13 @@ public partial class RickshawRideSystem : MonoBehaviour
     void Update()
     {
         Keyboard kb = Keyboard.current;
-        if (kb == null || driver == null || levelPanelOpen)
+        if (kb == null || driver == null)
             return;
-
-        if (kb.escapeKey.wasPressedThisFrame)
-            SetPaused(!paused);
-        if (paused)
+        // Esc quits the game (QuitOnEsc); the pause menu opens from the MENU button only
+        if (levelPanelOpen || paused)
             return;
+        if (kb.gKey.wasPressedThisFrame && levelRunning)
+            ToggleGoals();
 
         TickLevel();
         if (levelPanelOpen)

@@ -24,6 +24,7 @@ public class PlayerProfileData
     public List<string> ownedTukTukMusic = new List<string>();
     public string selectedTukTukMusic = "";
     public bool tukTukMusicMuted;
+    public bool tukTukMusicCollapsed;   // music box folded into the MUSIC button (old saves load as open)
 
     // Player progress.
     public string currentProfession;

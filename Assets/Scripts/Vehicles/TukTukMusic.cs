@@ -22,6 +22,28 @@ public static class TukTukMusicCatalog
         return clip == null ? "Unknown track" : clip.name.Replace('_', ' ').Trim();
     }
 
+    // ---- shared store rules (used by the old store AND the newspaper MusicShopView) ----
+    public enum BuyResult { NoProfile, AlreadyOwned, NotEnoughCoins, Bought }
+
+    public static bool Owns(PlayerProfileData profile, string id)
+    {
+        return profile != null && profile.ownedTukTukMusic != null && profile.ownedTukTukMusic.Contains(id);
+    }
+
+    /// <summary>Pays TrackPrice, adds the track to the driving queue and saves the profile.</summary>
+    public static BuyResult BuyTrack(PlayerProfileData profile, string trackId)
+    {
+        if (profile == null) return BuyResult.NoProfile;
+        if (profile.ownedTukTukMusic == null) profile.ownedTukTukMusic = new List<string>();
+        if (profile.ownedTukTukMusic.Contains(trackId)) return BuyResult.AlreadyOwned;
+        if (profile.money < TrackPrice) return BuyResult.NotEnoughCoins;
+        profile.money -= TrackPrice;
+        profile.ownedTukTukMusic.Add(trackId);
+        if (string.IsNullOrEmpty(profile.selectedTukTukMusic)) profile.selectedTukTukMusic = trackId;
+        if (ProfileManager.Instance != null) ProfileManager.Instance.SaveActiveProfile();
+        return BuyResult.Bought;
+    }
+
     public static AudioClip Find(AudioClip[] clips, string id)
     {
         if (clips == null || string.IsNullOrEmpty(id)) return null;
@@ -55,6 +77,7 @@ public class TukTukMusicShop : MonoBehaviour
         font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         BuildUi();
         shopRoot.SetActive(false);
+        if (NewspaperMenuView.InScene) openButton.SetActive(false); // the newspaper menu has its own MUSIC SHOP button
     }
 
     void BuildUi()
@@ -138,7 +161,7 @@ public class TukTukMusicShop : MonoBehaviour
     public void CloseShop()
     {
         shopRoot.SetActive(false);
-        openButton.SetActive(true);
+        openButton.SetActive(!NewspaperMenuView.InScene);
     }
 
     void Refresh()
@@ -197,27 +220,18 @@ public class TukTukMusicShop : MonoBehaviour
 
     bool Owns(PlayerProfileData profile, string id)
     {
-        return profile != null && profile.ownedTukTukMusic != null && profile.ownedTukTukMusic.Contains(id);
+        return TukTukMusicCatalog.Owns(profile, id);
     }
 
     void Buy(string trackId)
     {
-        PlayerProfileData profile = Profile;
-        if (profile == null) return;
-        if (profile.ownedTukTukMusic == null) profile.ownedTukTukMusic = new List<string>();
-        if (profile.ownedTukTukMusic.Contains(trackId)) return;
-
-        if (profile.money < TukTukMusicCatalog.TrackPrice)
+        TukTukMusicCatalog.BuyResult result = TukTukMusicCatalog.BuyTrack(Profile, trackId);
+        if (result == TukTukMusicCatalog.BuyResult.NotEnoughCoins)
         {
             messageText.text = "Not enough coins. Complete more rides to buy this song.";
             return;
         }
-
-        profile.money -= TukTukMusicCatalog.TrackPrice;
-        profile.ownedTukTukMusic.Add(trackId);
-        if (string.IsNullOrEmpty(profile.selectedTukTukMusic))
-            profile.selectedTukTukMusic = trackId;
-        ProfileManager.Instance.SaveActiveProfile();
+        if (result != TukTukMusicCatalog.BuyResult.Bought) return;
 
         ProfileSelectionUI slots = FindFirstObjectByType<ProfileSelectionUI>(FindObjectsInactive.Include);
         if (slots != null) slots.RefreshUI();
@@ -281,12 +295,10 @@ public class TukTukMusicPlayer : MonoBehaviour
     AudioSource source;
     AudioClip[] catalog = new AudioClip[0];
     readonly List<AudioClip> queue = new List<AudioClip>();
-    GameObject panel;
-    Text trackText;
-    Text playText;
-    Button previousButton;
-    Button playButton;
-    Button nextButton;
+    // the music box is a prefab in the ride UI (Directions/MusicPlayer); every tuk-tuk's player shares it,
+    // and only the one being ridden is hooked up to its buttons
+    MusicPlayerView view;
+    static bool collapsedNoProfile; // open / folded when the city is played without a profile
     bool riding;
     bool pausedByGame;
     bool expectingPlayback;
@@ -304,15 +316,13 @@ public class TukTukMusicPlayer : MonoBehaviour
         source.loop = false;
         source.spatialBlend = 0f;
         source.volume = 0.65f;
-        BuildUi();
-        panel.SetActive(false);
     }
 
     public void SetRiding(bool value)
     {
         riding = value;
         RefreshQueue();
-        panel.SetActive(riding);
+        BindView(riding);
 
         if (!riding)
         {
@@ -442,88 +452,81 @@ public class TukTukMusicPlayer : MonoBehaviour
 
     void RefreshUi()
     {
-        if (trackText == null) return;
+        if (view == null || !riding) return;
         PlayerProfileData profile = Profile;
         bool hasMusic = queue.Count > 0;
         bool muted = profile != null && profile.tukTukMusicMuted;
-        trackText.text = hasMusic ? "Now playing: " + TukTukMusicCatalog.DisplayName(queue[index]) : "No songs owned - visit the Music Shop";
-        playText.text = muted || !source.isPlaying ? "PLAY" : "PAUSE";
-        previousButton.interactable = hasMusic;
-        playButton.interactable = hasMusic;
-        nextButton.interactable = hasMusic;
+        view.trackText.text = hasMusic ? "Now playing: " + LatinName(queue[index], index) : "No songs owned - visit the Music Shop";
+        view.playLabel.text = muted || !source.isPlaying ? "PLAY" : "STOP";
+        view.previousButton.interactable = hasMusic;
+        view.playButton.interactable = hasMusic;
+        view.nextButton.interactable = hasMusic;
     }
 
-    void BuildUi()
+    /// <summary>Shows the music box (or the folded MUSIC button) while riding and hooks its buttons to this player.</summary>
+    void BindView(bool on)
     {
-        Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        GameObject canvasObject = new GameObject("TukTukMusicPlayerCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
-        canvasObject.transform.SetParent(transform, false);
-        Canvas canvas = canvasObject.GetComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 1250;
-        CanvasScaler scaler = canvasObject.GetComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        if (view == null) view = FindAnyObjectByType<MusicPlayerView>(FindObjectsInactive.Include);
+        if (view == null) return; // no ride UI in this scene: music still plays, J / K / L still work
 
-        RectTransform root = new GameObject("MusicControls", typeof(RectTransform), typeof(Image)).GetComponent<RectTransform>();
-        root.SetParent(canvasObject.transform, false);
-        root.anchorMin = root.anchorMax = root.pivot = new Vector2(0.5f, 0f);
-        root.anchoredPosition = new Vector2(0f, 28f);
-        root.sizeDelta = new Vector2(900f, 112f);
-        root.GetComponent<Image>().color = new Color(0.035f, 0.055f, 0.09f, 0.93f);
-        panel = root.gameObject;
-
-        trackText = CreateText(root, font, "", 27, TextAnchor.MiddleLeft);
-        SetPlayerRect(trackText.rectTransform, new Vector2(0f, 0.5f), new Vector2(28f, 16f), new Vector2(490f, 50f), new Vector2(0f, 0.5f));
-        Text hint = CreateText(root, font, "J: previous   K: on/off   L: next", 19, TextAnchor.MiddleLeft);
-        hint.color = new Color(0.65f, 0.75f, 0.85f, 1f);
-        SetPlayerRect(hint.rectTransform, new Vector2(0f, 0.5f), new Vector2(28f, -25f), new Vector2(490f, 36f), new Vector2(0f, 0.5f));
-
-        previousButton = CreatePlayerButton(root, font, "PREV", new Vector2(530f, 0f), Previous, out Text previousText);
-        playButton = CreatePlayerButton(root, font, "PLAY", new Vector2(650f, 0f), TogglePlayback, out playText);
-        nextButton = CreatePlayerButton(root, font, "NEXT", new Vector2(770f, 0f), Next, out Text nextText);
+        view.previousButton.onClick.RemoveListener(Previous);
+        view.playButton.onClick.RemoveListener(TogglePlayback);
+        view.nextButton.onClick.RemoveListener(Next);
+        view.closeButton.onClick.RemoveListener(Collapse);
+        view.musicButton.onClick.RemoveListener(Expand);
+        if (on)
+        {
+            view.previousButton.onClick.AddListener(Previous);
+            view.playButton.onClick.AddListener(TogglePlayback);
+            view.nextButton.onClick.AddListener(Next);
+            view.closeButton.onClick.AddListener(Collapse);
+            view.musicButton.onClick.AddListener(Expand);
+        }
+        view.gameObject.SetActive(on);
+        ShowCollapsed(IsCollapsed);
     }
 
-    static Button CreatePlayerButton(Transform parent, Font font, string label, Vector2 position, UnityEngine.Events.UnityAction action, out Text text)
+    // TMP can't draw Arabic: keep the English part of the file name, like the newspaper music shop does
+    // ("Wegz - El Hazz (Official Audio)  ..." -> "Wegz - El Hazz")
+    static string LatinName(AudioClip clip, int index)
     {
-        RectTransform rect = new GameObject(label, typeof(RectTransform), typeof(Image), typeof(Button)).GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0.5f);
-        rect.anchoredPosition = position;
-        rect.sizeDelta = new Vector2(112f, 68f);
-        Image image = rect.GetComponent<Image>();
-        image.color = new Color(0.2f, 0.55f, 0.78f, 1f);
-        Button button = rect.GetComponent<Button>();
-        button.targetGraphic = image;
-        button.onClick.AddListener(action);
-        text = CreateText(rect, font, label, 22, TextAnchor.MiddleCenter);
-        text.rectTransform.anchorMin = Vector2.zero;
-        text.rectTransform.anchorMax = Vector2.one;
-        text.rectTransform.offsetMin = Vector2.zero;
-        text.rectTransform.offsetMax = Vector2.zero;
-        return button;
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        foreach (char c in TukTukMusicCatalog.DisplayName(clip))
+            if (c < 0x0590) sb.Append(c);
+        string latin = sb.ToString();
+        int paren = latin.IndexOf('(');
+        if (paren > 0) latin = latin.Substring(0, paren);
+        latin = latin.Trim(' ', '-');
+        return latin.Length > 0 ? latin : "song " + (index + 1); // all-Arabic names
     }
 
-    static Text CreateText(Transform parent, Font font, string value, int size, TextAnchor alignment)
+    bool IsCollapsed
     {
-        RectTransform rect = new GameObject("Label", typeof(RectTransform), typeof(Text)).GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        Text text = rect.GetComponent<Text>();
-        text.font = font;
-        text.text = value;
-        text.fontSize = size;
-        text.fontStyle = FontStyle.Bold;
-        text.alignment = alignment;
-        text.color = Color.white;
-        text.raycastTarget = false;
-        return text;
+        get { return Profile != null ? Profile.tukTukMusicCollapsed : collapsedNoProfile; }
     }
 
-    static void SetPlayerRect(RectTransform rect, Vector2 anchor, Vector2 position, Vector2 size, Vector2 pivot)
+    void Collapse() { SetCollapsed(true); }
+    void Expand() { SetCollapsed(false); }
+
+    void SetCollapsed(bool collapsed)
     {
-        rect.anchorMin = rect.anchorMax = anchor;
-        rect.pivot = pivot;
-        rect.anchoredPosition = position;
-        rect.sizeDelta = size;
+        PlayerProfileData profile = Profile;
+        if (profile != null)
+        {
+            profile.tukTukMusicCollapsed = collapsed;
+            ProfileManager.Instance.SaveActiveProfile();
+        }
+        else
+        {
+            collapsedNoProfile = collapsed;
+        }
+        ShowCollapsed(collapsed);
+    }
+
+    void ShowCollapsed(bool collapsed)
+    {
+        if (view == null) return;
+        view.box.SetActive(!collapsed);
+        view.musicButton.gameObject.SetActive(collapsed);
     }
 }

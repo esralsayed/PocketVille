@@ -47,26 +47,43 @@ public class KosharyHudView : MonoBehaviour
 
     [Header("Shift info (left, under the order ticket): shown while a shift runs")]
     public GameObject shiftInfo;
+    [Tooltip("Parts/ShiftTimer instance under the money tin (shared with the driver).")]
+    public TMP_Text shiftTimerText;
+    [Tooltip("Parts/ShiftGoals instance: GOALS (G) button + goals card (shared with the driver). Replaces ShiftInfo.")]
+    public ShiftGoalsView shiftGoals;
     public TMP_Text shiftTitleLabel;
     public TMP_Text shiftTimerLabel;
     public TMP_Text shiftProgressLabel;
     public TMP_Text shiftRankLabel;
 
-    [Header("Shift picker (centre): the 3 shift offers, same order as KosharyLevels.GenerateOffers")]
+    [Header("Shared shift screens: copies of the driver's ContractBoard / ShiftReceipt prefabs (Assets/Prefabs/UI/Ride), chef wording")]
+    [Tooltip("Shift picker: the 3 tickets are Standard, Rush Hour, Perfect Service (KosharyLevels.GenerateOffers order).")]
+    public ContractBoardView shiftBoard;
+    public ShiftReceiptView shiftReceipt;
+
+    [Header("OLD shift picker (switched off, replaced by shiftBoard)")]
     public GameObject shiftPicker;
     public TMP_Text pickerRankLabel;
     public UnityEngine.UI.Button[] offerButtons;
     public TMP_Text[] offerTitles;
     public TMP_Text[] offerRules;
 
-    [Header("Shift result (centre): shift complete / failed")]
+    [Header("OLD shift result (switched off, replaced by shiftReceipt)")]
     public GameObject shiftResult;
     public TMP_Text shiftResultTitle;
     public TMP_Text shiftResultBody;
     public UnityEngine.UI.Button shiftResultNextButton;
     public UnityEngine.UI.Button shiftResultMenuButton;
 
-    [Header("Pause menu (Esc)")]
+    [Header("Shared with the driver (Assets/Prefabs/UI/Ride): MENU button, day clock, pause menu")]
+    [Tooltip("Parts/MenuButton_Esc instance (top left): opens the pause menu, same as Esc.")]
+    public UnityEngine.UI.Button menuButton;
+    [Tooltip("Label of the Parts/DayClock instance (DAY 1  8:07 AM), filled from the shared DayNightSystem.")]
+    public TMP_Text dayClockText;
+    [Tooltip("PauseMenu instance. Its ITEM SHOP button is relabelled LEAVE SHIFT for the chef.")]
+    public PauseMenuView pauseMenu;
+
+    [Header("OLD pause menu (switched off, replaced by pauseMenu)")]
     public GameObject pausePanel;
     public UnityEngine.UI.Button resumeButton;
     public UnityEngine.UI.Button leaveShiftButton;

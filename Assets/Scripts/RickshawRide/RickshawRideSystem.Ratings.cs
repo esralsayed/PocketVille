@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -46,7 +47,7 @@ public partial class RickshawRideSystem
     float resultUntil;
     GameObject resultPanel;
     Image[] resultStars;
-    Text resultTitle, resultMoney, resultNotes;
+    TMP_Text resultTitle, resultMoney, resultNotes;
 
     void BeginRide()
     {

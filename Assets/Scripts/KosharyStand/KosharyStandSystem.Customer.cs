@@ -157,7 +157,7 @@ public partial class KosharyStandSystem
         line.RemoveAt(index);
         Vector3 exit = customerExit != null ? customerExit.position : q.person.transform.position;
         q.person.Leave(exit, false, "Too slow!", new Color(0.8f, 0.1f, 0.1f));
-        ShowResult("A customer got tired of waiting!", new Color(1f, 0.5f, 0.45f));
+        ShowResult("A customer got tired of waiting!", ResultBadColor);
         Debug.Log("Koshary: customer walked out");
         LineMoved(index == 0);
         OnShiftWalkout();   // KosharyStandSystem.Shifts.cs
@@ -209,7 +209,7 @@ public partial class KosharyStandSystem
         {
             // practice round: nobody pays and nothing is taken away
             front.person.Leave(exit, true, "Shukran!", new Color(0.15f, 0.6f, 0.15f));
-            ShowResult("Well done! (practice, no money)", new Color(0.55f, 1f, 0.55f));
+            ShowResult("Well done! (practice, no money)", ResultGoodColor);
             LineMoved(true);
             OnTutorialServed();
             return;
@@ -224,14 +224,14 @@ public partial class KosharyStandSystem
             if (MoneyManager.Instance != null)
                 MoneyManager.Instance.AddMoney(price + tip);
             front.person.Leave(exit, true, "Yum!", new Color(0.15f, 0.6f, 0.15f));
-            ShowResult("Happy customer!  +" + price + (tip > 0 ? "  (+" + tip + " tip)" : ""), new Color(0.55f, 1f, 0.55f));
+            ShowResult("Happy customer!  +" + price + (tip > 0 ? "  (+" + tip + " tip)" : ""), ResultGoodColor);
             Debug.Log("Koshary: served right, +" + price + " tip " + tip);
             OnShiftPlate(true, price + tip);
         }
         else
         {
             front.person.Leave(exit, false, "Wrong order!", new Color(0.8f, 0.1f, 0.1f));
-            ShowResult("Angry customer: " + problem, new Color(1f, 0.5f, 0.45f));
+            ShowResult("Angry customer: " + problem, ResultBadColor);
             Debug.Log("Koshary: served wrong (" + problem + ")");
             OnShiftPlate(false, 0);
         }
@@ -303,6 +303,10 @@ public partial class KosharyStandSystem
             ticketLine.fontStyle = added ? TMPro.FontStyles.Normal : TMPro.FontStyles.Strikethrough;
         }
     }
+
+    // Result line colours for the paper-style ResultBox (esra's picks): ink #1E2427 for good, red #D9534A for bad.
+    static readonly Color ResultGoodColor = new Color32(0x1E, 0x24, 0x27, 0xFF);
+    static readonly Color ResultBadColor = new Color32(0xD9, 0x53, 0x4A, 0xFF);
 
     void ShowResult(string text, Color color)
     {

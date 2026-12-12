@@ -1,3 +1,4 @@
+using TMPro;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -10,6 +11,9 @@ using UnityEngine.SceneManagement;
 /// </summary>
 public partial class RickshawRideSystem
 {
+    // name of the heading font asset, used in <font="..."> tags (registered in BindUi)
+    const string HeadingFont = "AlfaSlabOne SDF";
+
     void Toast(string message)
     {
         toast = message;
@@ -57,7 +61,12 @@ public partial class RickshawRideSystem
 
         // directions, fuel warning, toasts, controls help
         RideGuidanceView g = ui.guidance;
+        // lets texts in Patrick Hand switch to the heading font with a <font="AlfaSlabOne SDF"> tag
+        if (g.headingFont != null)
+            MaterialReferenceManager.AddFontAsset(g.headingFont);
         guidanceText = g.guidanceText;
+        actionPrompt = g.actionPrompt;
+        if (actionPrompt != null) actionPrompt.Hide();
         fuelWarnBox = g.fuelWarningBox;
         fuelWarnImage = g.fuelWarningImage;
         fuelWarnText = g.fuelWarningText;
@@ -75,12 +84,8 @@ public partial class RickshawRideSystem
 
         // coins, fuel, clock, speed, MENU button
         RideHudView h = ui.hud;
-        coinPanel = h.coinPanel;
-        coinPanelHome = coinPanel.anchoredPosition;
-        coinText = h.coinText;
-        coinDeductionText = h.coinDeductionText;
-        coinDeductionRt = coinDeductionText.rectTransform;
-        coinDeductionText.gameObject.SetActive(false);
+        // money: RideHUD's own tin stays switched off; the shared tin in GameplayHUD (MoneyHUD) shows it
+        sharedMoney = FindAnyObjectByType<MoneyHUD>();
         fuelText = h.fuelText;
         fuelFillImage = h.fuelFill;
         fuelFill = h.fuelFill.rectTransform;
@@ -108,21 +113,81 @@ public partial class RickshawRideSystem
         p.itemShopButton.onClick.AddListener(() => ReturnToMenu(true));
         p.mainMenuButton.onClick.AddListener(() => ReturnToMenu(false));
         p.hint.text = level != null
-            ? "Leaving now restarts this level.   Esc = resume"
-            : "Your coins and skins are saved automatically.   Esc = resume";
+            ? "Leaving now restarts this level."
+            : "Your coins and skins are saved automatically.";
         pausePanel.SetActive(false);
 
-        // contract HUD + contract panel
+        // contract HUD, contract picker (ContractBoard) and end-of-shift receipt (ShiftReceipt)
         ContractPanelView c = ui.contracts;
         levelHud = c.levelHud;
         levelHudText = c.levelHudText;
-        levelHud.SetActive(level != null);
-        levelPanel = c.panel;
-        levelPanelTitle = c.title;
-        levelPanelBody = c.body;
-        levelButtonPrefab = c.buttonPrefab;
-        levelPanel.SetActive(false);
+        levelHud.SetActive(false); // old top-right card, replaced by the shift timer under the money tin
+        shiftTimerText = c.shiftTimer;
+        if (shiftTimerText != null) shiftTimerText.gameObject.SetActive(false);
+        shiftGoals = c.goals;
+        if (shiftGoals != null)
+        {
+            shiftGoals.goalsButton.onClick.AddListener(ToggleGoals);
+            shiftGoals.closeButton.onClick.AddListener(ToggleGoals);
+            shiftGoals.gameObject.SetActive(false);
+        }
+        if (c.panel != null) c.panel.SetActive(false); // old full-screen panel, replaced by the board + receipt
+        if (c.board == null || c.receipt == null)
+        {
+            Debug.LogError("RickshawRideSystem: ContractPanel is missing its ContractBoard or ShiftReceipt. Disabling.");
+            return false;
+        }
+
+        board = c.board;
+        for (int i = 0; i < board.tickets.Length; i++)
+        {
+            int offerIndex = i;
+            board.tickets[i].button.onClick.AddListener(() => SelectOffer(offerIndex));
+        }
+        board.continueButton.onClick.AddListener(ContinueWithSelectedOffer);
+        if (board.freeDriveButton != null) board.freeDriveButton.onClick.AddListener(CloseContractBoard);
+        board.gameObject.SetActive(false);
+
+        receipt = c.receipt;
+        receipt.nextShiftButton.onClick.AddListener(ReloadCity);
+        receipt.retryButton.onClick.AddListener(ReloadCity);
+        receipt.itemShopButton.onClick.AddListener(() => ReturnToMenu(true));
+        receipt.mainMenuButton.onClick.AddListener(() => ReturnToMenu(false));
+        receipt.gameObject.SetActive(false);
         return true;
+    }
+
+    /// <summary>Shows the one action that works right now, using the same checks as ToggleRide / HandleP.
+    /// GET OUT is left out on purpose: Enter always works while driving and the prompt would never go away.</summary>
+    void RefreshActionPrompt()
+    {
+        if (actionPrompt == null) return;
+        if (paused || levelPanelOpen)
+        {
+            actionPrompt.Hide();
+            return;
+        }
+
+        if (current == null)
+        {
+            float d;
+            RideVehicle v = NearestVehicle(driver.transform.position, out d);
+            if (v != null && d <= boardRange)
+                actionPrompt.Show(ActionPromptView.Kind.Enter, "GET IN", v.displayName.ToLower() + " nearby");
+            else
+                actionPrompt.Hide();
+            return;
+        }
+
+        // in range but still moving: show the prompt anyway, with a "stop first" line (P is refused while fast)
+        Vector3 vpos = current.Transform.position;
+        bool slow = VehicleSpeed(current) <= maxActionSpeed;
+        if (!hasPassenger && customer != null && FlatDistance(vpos, customer.transform.position) <= pickupRange)
+            actionPrompt.Show(ActionPromptView.Kind.P, "PICK UP", slow ? "customer waiting" : "stop first");
+        else if (hasPassenger && FlatDistance(vpos, destination) <= dropRange)
+            actionPrompt.Show(ActionPromptView.Kind.P, "DROP OFF", slow ? "drop-off here" : "stop first");
+        else
+            actionPrompt.Hide();
     }
 
     void ToggleControls()
@@ -131,12 +196,15 @@ public partial class RickshawRideSystem
         controlsPanel.SetActive(!controlsPanel.activeSelf);
     }
 
+    // bottom-centre prompt (P PICK UP / DROP OFF, Enter GET IN); replaces the old hint line under the directions
+    ActionPromptView actionPrompt;
+
     void RefreshUi()
     {
         if (guidanceText == null || driver == null) return;
 
         Vector3 from, target, forward;
-        string place, hint;
+        string place;
         string routeKey = RideNavigator.RideRouteKey;
         if (current == null)
         {
@@ -147,7 +215,6 @@ public partial class RickshawRideSystem
             target = nearest.Transform.position;
             forward = Quaternion.Euler(0f, camYaw, 0f) * Vector3.forward;
             place = "the " + nearest.displayName.ToLower();
-            hint = "Press ENTER next to a vehicle to ride";
         }
         else if (!hasPassenger)
         {
@@ -157,13 +224,11 @@ public partial class RickshawRideSystem
             {
                 target = customer.transform.position;
                 place = "customer at " + customerLabel;
-                hint = "Stop close to the customer and press P to pick up";
             }
             else
             {
                 target = from;
                 place = "next customer";
-                hint = "A new customer is on the way...";
             }
         }
         else
@@ -171,8 +236,8 @@ public partial class RickshawRideSystem
             from = current.Transform.position;
             target = destination;
             forward = FlatForward(current.Transform);
-            place = "drop-off at " + destinationLabel;
-            hint = "Stop at the drop-off and press P   |   " + RideTimeText();
+            // the ride clock used to be on the hint line, which is now the bottom action prompt
+            place = "drop-off at " + destinationLabel + "   |   " + RideTimeText();
         }
 
         string line = (customer == null && current != null && !hasPassenger)
@@ -180,9 +245,9 @@ public partial class RickshawRideSystem
             : RouteGuidance(routeKey, from, forward, target);
 
         guidanceText.text =
-            "<size=56><b><color=#FFD54A>" + line + "</color></b></size>\n" +
-            "<size=30>" + place + "</size>\n" +
-            "<size=26>" + hint + "</size>";
+            "<font=\"" + HeadingFont + "\"><size=52><color=#FFD54A>" + line + "</color></size></font>\n" +
+            "<size=34>" + place + "</size>";
+        RefreshActionPrompt();
 
         // low-fuel warning (red, flashing) + directions to the nearest gas station
         bool lowFuel = IsLowOnFuel();
@@ -206,7 +271,7 @@ public partial class RickshawRideSystem
                     : head + "  -  " + RouteGuidance("gas-station", vpos, FlatForward(current.Transform), stall.position) + " to " + stall.label;
             }
             float pulse = 0.65f + 0.35f * Mathf.Sin(Time.time * 6f);
-            fuelWarnText.text = message;
+            fuelWarnText.text = "<font=\"" + HeadingFont + "\">" + head + "</font>" + message.Substring(head.Length);
             fuelWarnText.color = new Color(1f, 0.22f, 0.22f, pulse);
             fuelWarnImage.color = new Color(0.12f, 0f, 0f, 0.8f);
         }

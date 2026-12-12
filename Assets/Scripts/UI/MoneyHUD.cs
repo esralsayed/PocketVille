@@ -3,8 +3,15 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// The one money display for every role (city scene, GameplayHUD). With a HasalaView set it drives the tin
+/// 7asala: the amount on its label, coins popping in when money goes up, a rattle and a red "-N" when it goes
+/// down. Without one it falls back to the old plain text box.
+/// </summary>
 public class MoneyHUD : MonoBehaviour
 {
+    [Tooltip("The tin 7asala (MoneyHasala prefab). Leave empty for the old text box.")]
+    [SerializeField] private HasalaView hasala;
     [SerializeField] private TMP_Text moneyText;
 
     [Header("Deduction feedback")]
@@ -18,35 +25,48 @@ public class MoneyHUD : MonoBehaviour
     Color normalBoxColor = Color.white;
     bool capturedColors;
     float flashEnds;
+    int lastMoney = -1;       // to tell money coming in from money going out
+    CanvasGroup group;
 
     private void Awake()
     {
         box = GetComponent<Image>();
     }
 
+    bool subscribed;
+
     private void OnEnable()
     {
-        if (MoneyManager.Instance == null)
-        {
-            Debug.LogWarning("MoneyManager not found.");
+        TrySubscribe();
+    }
+
+    // Playing the city scene directly can enable this before MoneyManager exists, so keep trying in Update.
+    void TrySubscribe()
+    {
+        if (subscribed || MoneyManager.Instance == null)
             return;
-        }
 
         MoneyManager.Instance.OnMoneyChanged += UpdateMoney;
-        UpdateMoney(MoneyManager.Instance.CurrentMoney);
+        subscribed = true;
+        lastMoney = MoneyManager.Instance.CurrentMoney; // no effect for the amount we start with
+        UpdateMoney(lastMoney);
     }
 
     private void OnDisable()
     {
-        if (MoneyManager.Instance != null)
+        if (subscribed && MoneyManager.Instance != null)
         {
             MoneyManager.Instance.OnMoneyChanged -= UpdateMoney;
         }
+        subscribed = false;
         StopFlash();
     }
 
     private void Update()
     {
+        if (!subscribed)
+            TrySubscribe();
+
         if (flashEnds <= 0f)
             return;
 
@@ -66,10 +86,19 @@ public class MoneyHUD : MonoBehaviour
             moneyText.color = deductionTextColor;
     }
 
-    /// <summary>Flashes the money box red for a few seconds after coins are taken.</summary>
+    /// <summary>Hides the display without switching it off (e.g. while a full-screen driver panel is open).</summary>
+    public void SetHidden(bool hidden)
+    {
+        if (group == null) group = GetComponent<CanvasGroup>();
+        if (group == null) group = gameObject.AddComponent<CanvasGroup>();
+        group.alpha = hidden ? 0f : 1f;
+    }
+
+    /// <summary>Flashes the money box red for a few seconds after coins are taken.
+    /// The tin needs no call: it reacts to the money change itself.</summary>
     public void ShowDeduction(int amount)
     {
-        if (amount <= 0)
+        if (amount <= 0 || hasala != null)
             return;
 
         CaptureColors();
@@ -107,12 +136,22 @@ public class MoneyHUD : MonoBehaviour
 
     private void UpdateMoney(int amount)
     {
+        if (hasala != null)
+        {
+            int diff = lastMoney >= 0 ? amount - lastMoney : 0;
+            lastMoney = amount;
+            // PlayEarn first: it starts the label counting up from the old amount, SetAmount then gives the new total
+            if (diff > 0) hasala.PlayEarn(diff);
+            hasala.SetAmount(amount, false);
+            if (diff < 0) hasala.ShowDeduction(-diff);
+            return;
+        }
         Refresh();
     }
 
     void Refresh()
     {
-        if (moneyText == null || MoneyManager.Instance == null)
+        if (hasala != null || moneyText == null || MoneyManager.Instance == null)
             return;
 
         moneyText.text = "$" + MoneyManager.Instance.CurrentMoney.ToString("N0");

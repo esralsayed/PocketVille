@@ -6,21 +6,20 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Coin, fuel, clock and speed readouts plus the coin-deduction effect (RideHUD prefab).
+/// Fuel, clock and speed readouts (RideHUD prefab). Money is the shared tin in GameplayHUD (MoneyHUD).
 /// </summary>
 public partial class RickshawRideSystem
 {
     void RefreshHud()
     {
-        if (coinText == null) return;
-
-        int money = MoneyManager.Instance != null ? MoneyManager.Instance.CurrentMoney : 0;
-        bool showingDeduction = coinDeductionStarted >= 0f;
-        coinText.text = "<color=" + (showingDeduction ? "#FF4D42" : "#FFD54A") + ">$ " + money.ToString("N0") + "</color>";
-        UpdateCoinDeductionAnimation();
+        // money is shown by the shared tin in the city's GameplayHUD (MoneyHUD), the same one for every role
         if (worldClockText != null)
             worldClockText.text = DayNightSystem.Instance != null ? DayNightSystem.Instance.FormattedTime : "DAY 1";
         UpdateSpeedometer();
+
+        // the top-left fuel box (RideHUD/FuelReadoutPanel) is switched off: fuel is shown once, by the
+        // gauge under the minimap. Skip it while it is hidden; this code never switches it back on.
+        if (fuelText == null || fuelFill == null || !fuelText.gameObject.activeInHierarchy) return;
 
         TukTukFuelSystem f = null;
         if (current != null)
@@ -76,41 +75,7 @@ public partial class RickshawRideSystem
             (radarAhead ? "  <size=24><color=#FFD54A>RADAR " + limit + "</color></size>" : "");
     }
 
-    /// <summary>Plays visible feedback on the gameplay coin HUD when coins are taken.</summary>
-    public void ShowCoinDeduction(int amount)
-    {
-        if (amount <= 0 || coinPanel == null || coinDeductionText == null)
-            return;
-
-        coinDeductionText.text = "-$" + amount.ToString("N0");
-        coinDeductionText.gameObject.SetActive(true);
-        coinDeductionStarted = Time.unscaledTime;
-        UpdateCoinDeductionAnimation();
-    }
-
-    void UpdateCoinDeductionAnimation()
-    {
-        if (coinDeductionStarted < 0f || coinPanel == null || coinDeductionText == null)
-            return;
-
-        float progress = (Time.unscaledTime - coinDeductionStarted) / CoinDeductionDuration;
-        if (progress >= 1f)
-        {
-            coinDeductionStarted = -1f;
-            coinPanel.anchoredPosition = coinPanelHome;
-            coinPanel.localScale = Vector3.one;
-            coinDeductionText.gameObject.SetActive(false);
-            return;
-        }
-
-        progress = Mathf.Clamp01(progress);
-        float fade = 1f - Mathf.SmoothStep(0.65f, 1f, progress);
-        float shake = Mathf.Sin(progress * Mathf.PI * 12f) * (1f - progress) * 12f;
-        float punch = 1f + Mathf.Sin(progress * Mathf.PI) * 0.18f;
-
-        coinPanel.anchoredPosition = coinPanelHome + new Vector2(shake, 0f);
-        coinPanel.localScale = Vector3.one * punch;
-        coinDeductionRt.anchoredPosition = new Vector2(0f, -8f - 34f * progress);
-        coinDeductionText.color = new Color(1f, 0.18f, 0.12f, fade);
-    }
+    /// <summary>Kept for the radar / red-light fines. Nothing to do here any more: the shared tin
+    /// (GameplayHUD, MoneyHUD) sees the money go down and plays the rattle and the red "-N" itself.</summary>
+    public void ShowCoinDeduction(int amount) { }
 }
